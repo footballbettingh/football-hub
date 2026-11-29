@@ -279,3 +279,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-11-30,safe,2026-11-28T16:57:00+00:00,TSL,Süper Lig,besiktas,galatasaray,Besiktas JK v Galatasaray,corners7.5_over,corners,Over 7.5 corners,0.76601,1.30547,,0.77043,18025,,,,pending,,,
 2026-11-30,main,2026-11-28T16:57:00+00:00,TSL,Süper Lig,goztep,trabzonspor,Goztepe v Trabzonspor,dnb_away,dnb,Away draw-no-bet,0.62425,1.60191,,0.65486,9541,,,,pending,,,
 2026-11-30,value,2026-11-28T16:57:00+00:00,SA,Serie A,lecce,atalanta,Lecce v Atalanta BC,corners9.5_under,corners,Under 9.5 corners,0.49920,2.00319,,0.47175,23347,,,,pending,,,
+2026-12-01,safe,2026-11-29T16:59:38+00:00,EL2,League Two,gillingham,swindon,Gillingham v Swindon Town,tt2.5_home_under,tt,Home team under 2.5 goals,0.76697,1.30383,,0.77365,34561,,,,pending,,,
+2026-12-01,main,2026-11-29T16:59:38+00:00,EL2,League Two,northampton,fleetwood town,Northampton Town v Fleetwood Town,dc_x2,dc,Draw or away (X2),0.62264,1.60607,,0.65761,32808,,,,pending,,,
+2026-12-01,value,2026-11-29T16:59:38+00:00,EL1,League One,cambridge,leicester,Cambridge United v Leicester City,corners11.5_over,corners,Over 11.5 corners,0.49960,2.00159,,0.47175,23347,,,,pending,,,
