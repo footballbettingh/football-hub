@@ -291,3 +291,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-04,safe,2026-12-02T05:51:09+00:00,ELC,Championship,sheffield united,west ham,Sheffield United v West Ham United,ou1.5_over,ou,Over 1.5 goals,0.76632,1.30494,,0.77391,27905,,,,pending,,,
 2026-12-04,main,2026-12-02T05:51:09+00:00,NOR-ELITESER,Eliteserien,molde,viking,Molde v Viking FK,ou4.5_under,ou,Under 4.5 goals,0.62093,1.61048,,0.65404,37614,,,,pending,,,
 2026-12-04,value,2026-12-02T05:51:09+00:00,FL2,Ligue 2,dijon,sochaux,Dijon v Sochaux,corners9.5_under,corners,Under 9.5 corners,0.49978,2.00087,,0.47189,23997,,,,pending,,,
+2026-12-05,safe,2026-12-03T10:19:02+00:00,PL,Premier League,chelsea,liverpool,Chelsea v Liverpool,ou4.5_under,ou,Under 4.5 goals,0.76879,1.30075,,0.77391,27905,,,,pending,,,
+2026-12-05,main,2026-12-03T10:19:02+00:00,DED,Eredivisie,fortuna sittard,zwolle,Fortuna Sittard v FC Zwolle,btts_yes,btts,Both teams to score,0.62326,1.60446,,0.64638,4994,,,,pending,,,
+2026-12-05,value,2026-12-03T10:19:02+00:00,FL1,Ligue 1,monaco,angers,AS Monaco v Angers,btts_yes,btts,Both teams to score,0.49947,2.00211,,0.47417,31820,,,,pending,,,
