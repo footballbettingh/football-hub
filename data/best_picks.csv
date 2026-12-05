@@ -297,3 +297,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-06,safe,2026-12-04T17:03:20+00:00,NOR-ELITESER,Eliteserien,kristiansund,lillestrom,Kristiansund BK v Lillestrom,ou4.5_under,ou,Under 4.5 goals,0.76706,1.30368,,0.77359,28440,,,,pending,,,
 2026-12-06,main,2026-12-04T17:03:20+00:00,BL1,Bundesliga (Germany),schalke,dortmund,FC Schalke 04 v Borussia Dortmund,tt1.5_away_over,tt,Away team over 1.5 goals,0.62447,1.60136,,0.65505,67978,,,,pending,,,
 2026-12-06,value,2026-12-04T17:03:20+00:00,PPL,Primeira Liga,estrela,gil vicente,CF Estrela v Gil Vicente,dnb_away,dnb,Away draw-no-bet,0.50000,2.00000,,0.54851,11256,,,,pending,,,
+2026-12-07,safe,2026-12-05T17:17:03+00:00,SD,Segunda División,burgos,cadiz,Burgos CF v Cádiz CF,ou3.5_under,ou,Under 3.5 goals,0.76528,1.30671,,0.77359,28440,,,,pending,,,
+2026-12-07,main,2026-12-05T17:17:03+00:00,SPL,Premiership,hibernian,rangers,Hibernian v Rangers,tt1.5_away_over,tt,Away team over 1.5 goals,0.62170,1.60848,,0.65505,67978,,,,pending,,,
+2026-12-07,value,2026-12-05T17:17:03+00:00,POL-EKSTRAKL,Ekstraklasa,wisla plock,slask wroclaw,Wisła Płock v Śląsk Wrocław,dc_x2,dc,Draw or away (X2),0.49869,2.00526,,0.48635,5786,,,,pending,,,
