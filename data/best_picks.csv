@@ -303,3 +303,7 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-08,safe,2026-12-06T17:13:53+00:00,ELC,Championship,wrexham,charlton,Wrexham AFC v Charlton Athletic,corners7.5_over,corners,Over 7.5 corners,0.76633,1.30492,,0.77231,18705,,,,pending,,,
 2026-12-08,main,2026-12-06T17:13:53+00:00,SB,Serie B,ascoli,juve stabia,Ascoli v Juve Stabia,corners8.5_over,corners,Over 8.5 corners,0.62223,1.60712,,0.65010,50455,,,,pending,,,
 2026-12-08,value,2026-12-06T17:13:53+00:00,ELC,Championship,west ham,middlesbrough,West Ham United v Middlesbrough,tt1.5_home_over,tt,Home team over 1.5 goals,0.49585,2.01675,,0.47618,21305,,,,pending,,,
+2026-12-09,safe,2026-12-07T22:01:24+00:00,SB,Serie B,verona,avellino,Hellas Verona v Avellino,ou1.5_over,ou,Over 1.5 goals,0.76707,1.30366,,0.77359,28440,,,,pending,,,
+2026-12-09,main,2026-12-07T22:01:24+00:00,SB,Serie B,empoli,sudtirol,Empoli v Südtirol,dc_x2,dc,Draw or away (X2),0.61941,1.61444,,0.66087,32575,,,,pending,,,
+2026-12-09,value,2026-12-07T22:01:24+00:00,ELC,Championship,derby,bristol city,Derby County v Bristol City,dnb_away,dnb,Away draw-no-bet,0.50000,2.00000,,0.54851,11256,,,,pending,,,
+2026-12-10,main,2026-12-07T22:01:24+00:00,EL1,League One,leicester,sheffield wednesday,Leicester City v Sheffield Wednesday,ou3.5_under,ou,Under 3.5 goals,0.59631,1.67699,1.64000,0.55146,42768,,,,pending,,,
