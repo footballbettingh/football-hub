@@ -313,3 +313,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-12,safe,2026-12-09T23:30:09+00:00,POL-EKSTRAKL,Ekstraklasa,wieczysta krakow,radomiak radom,Wieczysta Kraków v Radomiak Radom,ou4.5_under,ou,Under 4.5 goals,0.76913,1.30017,,0.77249,29269,,,,pending,,,
 2026-12-12,main,2026-12-09T23:30:09+00:00,ELC,Championship,stoke,west bromwich albion,Stoke City v West Bromwich Albion,tt1.5_home_under,tt,Home team under 1.5 goals,0.62457,1.60109,,0.65522,67528,,,,pending,,,
 2026-12-12,value,2026-12-09T23:30:09+00:00,SWZ-SUPERLEA,Super League (Switzerland),saint gallen,vaduz,FC St Gallen v FC Vaduz,ou3.5_over,ou,Over 3.5 goals,0.49932,2.00271,1.85000,0.48144,17913,,,,pending,,,
+2026-12-13,safe,2026-12-11T01:37:46+00:00,PL,Premier League,brighton,everton,Brighton and Hove Albion v Everton,corners7.5_over,corners,Over 7.5 corners,0.76853,1.30119,,0.77067,18829,,,,pending,,,
+2026-12-13,main,2026-12-11T01:37:46+00:00,PL,Premier League,coventry,aston villa,Coventry City v Aston Villa,tt1.5_home_under,tt,Home team under 1.5 goals,0.62444,1.60142,,0.65522,67528,,,,pending,,,
+2026-12-13,value,2026-12-11T01:37:46+00:00,NOR-ELITESER,Eliteserien,bodo glimt,sarpsborg 08,Bodø/Glimt v Sarpsborg FK,ou4.5_over,ou,Over 4.5 goals,0.49947,2.00212,,0.48144,17913,,,,pending,,,
