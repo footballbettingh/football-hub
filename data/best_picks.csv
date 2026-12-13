@@ -322,3 +322,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-15,safe,2026-12-13T00:12:36+00:00,EL1,League One,barnsley,milton keynes dons,Barnsley v Milton Keynes Dons,dc_12,dc,Home or away (12),0.75641,1.32204,,0.76564,20767,,,,pending,,,
 2026-12-15,main,2026-12-13T00:12:36+00:00,EL1,League One,doncaster,oxford,Doncaster Rovers v Oxford United,dc_1x,dc,Home or draw (1X),0.62140,1.60927,,0.66237,32038,,,,pending,,,
 2026-12-15,value,2026-12-13T00:12:36+00:00,EL1,League One,peterborough,notts county,Peterborough United v Notts County,tt1.5_home_over,tt,Home team over 1.5 goals,0.47998,2.08344,,0.47760,21853,,,,pending,,,
+2026-12-16,safe,2026-12-13T23:51:28+00:00,POL-EKSTRAKL,Ekstraklasa,jagiellonia,pogon szczecin,Jagiellonia Białystok v Pogoń Szczecin,tt2.5_home_under,tt,Home team under 2.5 goals,0.76797,1.30213,,0.77315,35305,,,,pending,,,
+2026-12-16,main,2026-12-13T23:51:28+00:00,JPN-J1LEAGUE,J1 League,gamba osaka,kashiwa reysol,Gamba Osaka v Kashiwa Reysol,tt1.5_home_under,tt,Home team under 1.5 goals,0.62457,1.60109,,0.65535,67567,,,,pending,,,
+2026-12-16,value,2026-12-13T23:51:28+00:00,GSL,Super League (Greece),atromitos,aek,Atromitos Athens v AEK Athens,btts_no,btts,Not both teams to score,0.49413,2.02375,,0.47469,31903,,,,pending,,,
