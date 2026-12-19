@@ -337,3 +337,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-20,safe,2026-12-18T15:04:47+00:00,DED,Eredivisie,feyenoord,twente,Feyenoord v FC Twente Enschede,tt2.5_away_under,tt,Away team under 2.5 goals,0.76868,1.30094,,0.77243,35061,,,,pending,,,
 2026-12-20,main,2026-12-18T15:04:47+00:00,PPL,Primeira Liga,santa clara,guimaraes,Santa Clara v Vitória SC,tt1.5_home_under,tt,Home team under 1.5 goals,0.62461,1.60099,,0.65444,68269,,,,pending,,,
 2026-12-20,value,2026-12-18T15:04:47+00:00,PD,La Liga,alaves,elche,Alavés v Elche CF,tt1.5_home_over,tt,Home team over 1.5 goals,0.49939,2.00242,,0.47794,21779,,,,pending,,,
+2026-12-21,safe,2026-12-19T14:16:21+00:00,SD,Segunda División,celta b,eldense,Celta Fortuna v CD Eldense,corners7.5_over,corners,Over 7.5 corners,0.76531,1.30666,,0.76952,19117,,,,pending,,,
+2026-12-21,main,2026-12-19T14:16:21+00:00,PPL,Primeira Liga,famalicao,porto,Famalicão v FC Porto,hcp_home+1.5,hcp,Home +1.5,0.62404,1.60246,,0.65240,8202,,,,pending,,,
+2026-12-21,value,2026-12-19T14:16:21+00:00,PPL,Primeira Liga,rio ave,benfica,Rio Ave FC v Benfica,corners10.5_over,corners,Over 10.5 corners,0.49846,2.00617,,0.47241,23846,,,,pending,,,
