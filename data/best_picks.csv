@@ -340,3 +340,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-21,safe,2026-12-19T14:16:21+00:00,SD,Segunda División,celta b,eldense,Celta Fortuna v CD Eldense,corners7.5_over,corners,Over 7.5 corners,0.76531,1.30666,,0.76952,19117,,,,pending,,,
 2026-12-21,main,2026-12-19T14:16:21+00:00,PPL,Primeira Liga,famalicao,porto,Famalicão v FC Porto,hcp_home+1.5,hcp,Home +1.5,0.62404,1.60246,,0.65240,8202,,,,pending,,,
 2026-12-21,value,2026-12-19T14:16:21+00:00,PPL,Primeira Liga,rio ave,benfica,Rio Ave FC v Benfica,corners10.5_over,corners,Over 10.5 corners,0.49846,2.00617,,0.47241,23846,,,,pending,,,
+2026-12-22,safe,2026-12-20T14:36:52+00:00,PPL,Primeira Liga,sporting lisbon,estoril,Sporting Lisbon v Estoril,corners7.5_over,corners,Over 7.5 corners,0.76531,1.30666,,0.76952,19117,,,,pending,,,
+2026-12-22,main,2026-12-20T14:36:52+00:00,EL1,League One,mansfield,leyton orient,Mansfield Town v Leyton Orient,btts_yes,btts,Both teams to score,0.60781,1.64524,,0.63856,6535,,,,pending,,,
+2026-12-22,value,2026-12-20T14:36:53+00:00,PPL,Primeira Liga,sp braga,academico viseu,Braga v Académico de Viseu,btts_yes,btts,Both teams to score,0.49046,2.03891,,0.47484,31956,,,,pending,,,
