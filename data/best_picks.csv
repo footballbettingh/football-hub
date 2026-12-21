@@ -343,3 +343,4 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-22,safe,2026-12-20T14:36:52+00:00,PPL,Primeira Liga,sporting lisbon,estoril,Sporting Lisbon v Estoril,corners7.5_over,corners,Over 7.5 corners,0.76531,1.30666,,0.76952,19117,,,,pending,,,
 2026-12-22,main,2026-12-20T14:36:52+00:00,EL1,League One,mansfield,leyton orient,Mansfield Town v Leyton Orient,btts_yes,btts,Both teams to score,0.60781,1.64524,,0.63856,6535,,,,pending,,,
 2026-12-22,value,2026-12-20T14:36:53+00:00,PPL,Primeira Liga,sp braga,academico viseu,Braga v Académico de Viseu,btts_yes,btts,Both teams to score,0.49046,2.03891,,0.47484,31956,,,,pending,,,
+2026-12-23,main,2026-12-21T17:57:55+00:00,GSL,Super League,olympiakos,aek,Olympiakos Piraeus v AEK Athens,corners9.5_under,corners,Under 9.5 corners,0.56847,1.75912,,0.55030,49420,,,,pending,,,
