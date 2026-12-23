@@ -347,3 +347,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-26,safe,2026-12-22T16:01:20+00:00,PL,Premier League,everton,sunderland,Everton v Sunderland,ou3.5_under,ou,Under 3.5 goals,0.76487,1.30742,,0.77302,29346,,,,pending,,,
 2026-12-26,main,2026-12-22T16:01:20+00:00,EL1,League One,mansfield,barnsley,Mansfield Town v Barnsley,ou3.5_under,ou,Under 3.5 goals,0.62410,1.60232,1.60000,0.65397,37089,,,,pending,,,
 2026-12-26,value,2026-12-22T16:01:20+00:00,PL,Premier League,hull,liverpool,Hull City v Liverpool,corners10.5_over,corners,Over 10.5 corners,0.49664,2.01355,,0.47069,24834,,,,pending,,,
+2026-12-27,safe,2026-12-23T15:50:52+00:00,SB,Serie B,arezzo,vicenza,Arezzo v Vicenza,ou3.5_under,ou,Under 3.5 goals,0.76487,1.30742,,0.77302,29346,,,,pending,,,
+2026-12-27,main,2026-12-23T15:50:52+00:00,PL,Premier League,crystal palace,arsenal,Crystal Palace v Arsenal,ou3.5_under,ou,Under 3.5 goals,0.62410,1.60232,1.55000,0.65397,37089,,,,pending,,,
+2026-12-27,value,2026-12-23T15:50:52+00:00,SPL,Premiership,hearts,hibernian,Hearts v Hibernian,corners10.5_over,corners,Over 10.5 corners,0.49664,2.01355,,0.47069,24834,,,,pending,,,
