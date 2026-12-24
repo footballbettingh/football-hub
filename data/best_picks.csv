@@ -340,13 +340,16 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-21,safe,2026-12-19T14:16:21+00:00,SD,Segunda División,celta b,eldense,Celta Fortuna v CD Eldense,corners7.5_over,corners,Over 7.5 corners,0.76531,1.30666,,0.76952,19117,2026-12-21,1.00000,3.00000,won,,2026-12-22T15:55:56+00:00,feed
 2026-12-21,main,2026-12-19T14:16:21+00:00,PPL,Primeira Liga,famalicao,porto,Famalicão v FC Porto,hcp_home+1.5,hcp,Home +1.5,0.62404,1.60246,,0.65240,8202,2026-12-21,3.00000,4.00000,won,,2026-12-22T15:55:56+00:00,feed
 2026-12-21,value,2026-12-19T14:16:21+00:00,PPL,Primeira Liga,rio ave,benfica,Rio Ave FC v Benfica,corners10.5_over,corners,Over 10.5 corners,0.49846,2.00617,,0.47241,23846,2026-12-21,2.00000,5.00000,lost,,2026-12-22T15:55:56+00:00,feed
-2026-12-22,safe,2026-12-20T14:36:52+00:00,PPL,Primeira Liga,sporting lisbon,estoril,Sporting Lisbon v Estoril,corners7.5_over,corners,Over 7.5 corners,0.76531,1.30666,,0.76952,19117,,,,pending,,,
-2026-12-22,main,2026-12-20T14:36:52+00:00,EL1,League One,mansfield,leyton orient,Mansfield Town v Leyton Orient,btts_yes,btts,Both teams to score,0.60781,1.64524,,0.63856,6535,,,,pending,,,
-2026-12-22,value,2026-12-20T14:36:53+00:00,PPL,Primeira Liga,sp braga,academico viseu,Braga v Académico de Viseu,btts_yes,btts,Both teams to score,0.49046,2.03891,,0.47484,31956,,,,pending,,,
-2026-12-23,main,2026-12-21T17:57:55+00:00,GSL,Super League,olympiakos,aek,Olympiakos Piraeus v AEK Athens,corners9.5_under,corners,Under 9.5 corners,0.56847,1.75912,,0.55030,49420,,,,pending,,,
+2026-12-22,safe,2026-12-20T14:36:52+00:00,PPL,Primeira Liga,sporting lisbon,estoril,Sporting Lisbon v Estoril,corners7.5_over,corners,Over 7.5 corners,0.76531,1.30666,,0.76952,19117,2026-12-22,3.00000,1.00000,won,,2026-12-24T15:44:57+00:00,feed
+2026-12-22,main,2026-12-20T14:36:52+00:00,EL1,League One,mansfield,leyton orient,Mansfield Town v Leyton Orient,btts_yes,btts,Both teams to score,0.60781,1.64524,,0.63856,6535,2026-12-22,1.00000,1.00000,won,,2026-12-24T15:44:57+00:00,feed
+2026-12-22,value,2026-12-20T14:36:53+00:00,PPL,Primeira Liga,sp braga,academico viseu,Braga v Académico de Viseu,btts_yes,btts,Both teams to score,0.49046,2.03891,,0.47484,31956,2026-12-22,3.00000,2.00000,won,,2026-12-24T15:44:57+00:00,feed
+2026-12-23,main,2026-12-21T17:57:55+00:00,GSL,Super League,olympiakos,aek,Olympiakos Piraeus v AEK Athens,corners9.5_under,corners,Under 9.5 corners,0.56847,1.75912,,0.55030,49420,2026-12-23,1.00000,1.00000,won,,2026-12-24T15:44:57+00:00,feed
 2026-12-26,safe,2026-12-22T16:01:20+00:00,PL,Premier League,everton,sunderland,Everton v Sunderland,ou3.5_under,ou,Under 3.5 goals,0.76487,1.30742,,0.77302,29346,,,,pending,,,
 2026-12-26,main,2026-12-22T16:01:20+00:00,EL1,League One,mansfield,barnsley,Mansfield Town v Barnsley,ou3.5_under,ou,Under 3.5 goals,0.62410,1.60232,1.60000,0.65397,37089,,,,pending,,,
 2026-12-26,value,2026-12-22T16:01:20+00:00,PL,Premier League,hull,liverpool,Hull City v Liverpool,corners10.5_over,corners,Over 10.5 corners,0.49664,2.01355,,0.47069,24834,,,,pending,,,
 2026-12-27,safe,2026-12-23T15:50:52+00:00,SB,Serie B,arezzo,vicenza,Arezzo v Vicenza,ou3.5_under,ou,Under 3.5 goals,0.76487,1.30742,,0.77302,29346,,,,pending,,,
 2026-12-27,main,2026-12-23T15:50:52+00:00,PL,Premier League,crystal palace,arsenal,Crystal Palace v Arsenal,ou3.5_under,ou,Under 3.5 goals,0.62410,1.60232,1.55000,0.65397,37089,,,,pending,,,
 2026-12-27,value,2026-12-23T15:50:52+00:00,SPL,Premiership,hearts,hibernian,Hearts v Hibernian,corners10.5_over,corners,Over 10.5 corners,0.49664,2.01355,,0.47069,24834,,,,pending,,,
+2026-12-28,safe,2026-12-24T15:45:30+00:00,PPL,Primeira Liga,maritimo,sp braga,CS Maritimo v Braga,tt1.5_home_under,tt,Home team under 1.5 goals,0.76506,1.30709,,0.77296,34320,,,,pending,,,
+2026-12-28,main,2026-12-24T15:45:30+00:00,PPL,Primeira Liga,porto,nacional,FC Porto v Nacional,tt2.5_home_over,tt,Home team over 2.5 goals,0.61105,1.63653,,0.65439,67741,,,,pending,,,
+2026-12-28,value,2026-12-24T15:45:30+00:00,PPL,Primeira Liga,gil vicente,arouca,Gil Vicente v Arouca,btts_no,btts,Not both teams to score,0.49146,2.03474,,0.47447,31667,,,,pending,,,
