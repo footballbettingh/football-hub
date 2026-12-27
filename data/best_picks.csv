@@ -353,3 +353,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-28,safe,2026-12-24T15:45:30+00:00,PPL,Primeira Liga,maritimo,sp braga,CS Maritimo v Braga,tt1.5_home_under,tt,Home team under 1.5 goals,0.76506,1.30709,,0.77296,34320,,,,pending,,,
 2026-12-28,main,2026-12-24T15:45:30+00:00,PPL,Primeira Liga,porto,nacional,FC Porto v Nacional,tt2.5_home_over,tt,Home team over 2.5 goals,0.61105,1.63653,,0.65439,67741,,,,pending,,,
 2026-12-28,value,2026-12-24T15:45:30+00:00,PPL,Primeira Liga,gil vicente,arouca,Gil Vicente v Arouca,btts_no,btts,Not both teams to score,0.49146,2.03474,,0.47447,31667,,,,pending,,,
+2026-12-29,safe,2026-12-27T15:24:54+00:00,EL1,League One,plymouth,milton keynes dons,Plymouth Argyle v Milton Keynes Dons,tt0.5_away_over,tt,Away team over 0.5 goals,0.76894,1.30049,,0.77307,34178,,,,pending,,,
+2026-12-29,main,2026-12-27T15:24:54+00:00,EL1,League One,leyton orient,leicester,Leyton Orient v Leicester City,ou3.5_under,ou,Under 3.5 goals,0.62447,1.60135,1.55000,0.65345,37417,,,,pending,,,
+2026-12-29,value,2026-12-27T15:24:54+00:00,EL2,League Two,grimsby,oldham,Grimsby Town v Oldham Athletic,corners10.5_over,corners,Over 10.5 corners,0.49633,2.01478,,0.47147,24413,,,,pending,,,
