@@ -356,3 +356,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2026-12-29,safe,2026-12-27T15:24:54+00:00,EL1,League One,plymouth,milton keynes dons,Plymouth Argyle v Milton Keynes Dons,tt0.5_away_over,tt,Away team over 0.5 goals,0.76894,1.30049,,0.77307,34178,,,,pending,,,
 2026-12-29,main,2026-12-27T15:24:54+00:00,EL1,League One,leyton orient,leicester,Leyton Orient v Leicester City,ou3.5_under,ou,Under 3.5 goals,0.62447,1.60135,1.55000,0.65345,37417,,,,pending,,,
 2026-12-29,value,2026-12-27T15:24:54+00:00,EL2,League Two,grimsby,oldham,Grimsby Town v Oldham Athletic,corners10.5_over,corners,Over 10.5 corners,0.49633,2.01478,,0.47147,24413,,,,pending,,,
+2026-12-30,safe,2026-12-28T19:07:29+00:00,PL,Premier League,crystal palace,bournemouth,Crystal Palace v Bournemouth,corners7.5_over,corners,Over 7.5 corners,0.76874,1.30084,,0.77042,18765,,,,pending,,,
+2026-12-30,main,2026-12-28T19:07:29+00:00,PL,Premier League,coventry,brentford,Coventry City v Brentford,ou3.5_under,ou,Under 3.5 goals,0.62447,1.60135,,0.65345,37417,,,,pending,,,
+2026-12-30,value,2026-12-28T19:07:29+00:00,PL,Premier League,aston villa,liverpool,Aston Villa v Liverpool,tt1.5_home_under,tt,Home team under 1.5 goals,0.49994,2.00023,,0.47825,21522,,,,pending,,,
