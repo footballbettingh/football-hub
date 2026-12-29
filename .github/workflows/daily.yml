@@ -113,6 +113,7 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: write         # the ledger is committed back after each run
+      actions: read           # to find the last backup, if the cache is gone
     outputs:
       run: ${{ steps.run.outcome }}
       complete: ${{ steps.run.outputs.complete }}
@@ -153,11 +154,47 @@ jobs:
       # day the quota resets. The spending does not depend on it — `fb.py run`
       # paces itself on the API's own count of the credits left.
       - name: Restore the data folder
+        id: data
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: data
           key: hub-data-${{ github.run_id }}
           restore-keys: hub-data-
+
+      # GitHub drops a cache nobody has read for a week, and with it the prices
+      # that cannot be bought again. So each run also keeps them as an artifact
+      # (below), and a run that finds no cache starts from the newest of those.
+      #
+      # Only from this repository's own main branch: a pull request from a fork
+      # can upload an artifact by any name it likes. The passphrase says the
+      # same thing a second time, since gpg refuses what it did not encrypt.
+      - name: Bring the price history back from its backup
+        if: steps.data.outputs.cache-matched-key == ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          echo "::warning::No data cache was found. The run starts from the price backup, or from the files in the repository if there is none."
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "No BACKUP_PASSPHRASE secret, so no backup to open."
+            exit 0
+          fi
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=price-history&per_page=100" --jq '
+            [.artifacts[]
+             | select((.expired | not) and .workflow_run.head_branch == "main"
+                      and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -z "$run" ]; then
+            echo "No backup has been made yet."
+            exit 0
+          fi
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name price-history --dir "$RUNNER_TEMP/backup"
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 \
+              --output "$RUNNER_TEMP/prices.tar.gz" \
+              --decrypt "$RUNNER_TEMP/backup/prices.tar.gz.gpg" 3<<< "$BACKUP_PASSPHRASE"
+          tar -xzf "$RUNNER_TEMP/prices.tar.gz"
+          echo "Price history restored from run $run."
 
       # The cache is saved even after a failed run, so the ledger it brings
       # back may be one that run cut short — and restoring it overwrites the
@@ -200,6 +237,40 @@ jobs:
         with:
           path: data
           key: hub-data-${{ github.run_id }}
+
+      # The price files, and the responses they were read from, somewhere a week
+      # without a run cannot reach. Encrypted, because this repository is public
+      # and so are its artifacts, and The Odds API allows its data to be stored
+      # for good but not to be handed out as files.
+      - name: Pack the price history
+        id: backup
+        if: always() && steps.run.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::No BACKUP_PASSPHRASE secret, so the price history has no copy outside the Actions cache."
+            exit 0
+          fi
+          set -o pipefail
+          shopt -s nullglob
+          files=(data/odds_* data/raw/odds_*)
+          tar -czf - "${files[@]}" \
+            | gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 \
+                  --symmetric --cipher-algo AES256 \
+                  --output "$RUNNER_TEMP/prices.tar.gz.gpg" 3<<< "$BACKUP_PASSPHRASE"
+          echo "file=$RUNNER_TEMP/prices.tar.gz.gpg" >> "$GITHUB_OUTPUT"
+
+      - name: Keep it for ninety days
+        if: always() && steps.backup.outputs.file != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f  # v7.0.0
+        with:
+          name: price-history
+          path: ${{ steps.backup.outputs.file }}
+          retention-days: 90
+          compression-level: 0      # encrypted bytes do not compress
 
       # The one file in data/ that cannot be rebuilt. Every pick is written
       # down before its match and graded afterwards, so losing it loses the
