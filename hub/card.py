@@ -223,7 +223,7 @@ def _lead_with_upcoming(payload, now=None):
 def _apply_ledger(payload, table=None, path=None, listed=None):
     """Replace every pick on the slate that has already been written down.
 
-    The card looks three match days ahead and is rebuilt every morning, so all
+    The card looks three match days ahead and is rebuilt every day, so all
     but the newest day on it was recorded one or two builds ago. Re-pricing
     those days is not wrong — new results and moved lines genuinely change the
     answer — but showing the new answer is, because the ledger keeps the old

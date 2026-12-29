@@ -633,7 +633,7 @@ table.slips th:nth-child(2), table.slips td:nth-child(2) { width: 60%; }
 /* The record strip. Deliberately the first thing under the hero. */
 /* Four abreast made four claims of equal weight, and they are not. The
    calibration record rests on a million graded selections; the daily ledger
-   rests on sixteen. The grid says which is which. */
+   rests on a few hundred. The grid says which is which. */
 .lstats { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr;
   gap: 1px; background: var(--border); border: 1px solid var(--border);
   border-radius: 14px; overflow: hidden; margin-top: 22px; }

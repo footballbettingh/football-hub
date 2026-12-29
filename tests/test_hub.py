@@ -669,8 +669,8 @@ def test_the_landing_page_states_the_record_from_the_ledger():
     assert "1\u20131" in html or "1–1" in html
     # Stated at its true size rather than as the headline figure: a
     # handful of settled bets is not the claim this site rests on, and
-    # the strip is built to say so.
-    assert "and young" in html
+    # the page is built to say so, with the number itself.
+    assert "The daily record is a small sample.</strong> 2 picks graded so far" in html
 
 
 def test_the_landing_page_survives_having_nothing_to_show():
@@ -930,6 +930,45 @@ def test_a_leg_on_several_slips_is_sent_once(tmp_path):
     assert [row[places] for row in payload["slips"]["rows"]] == [[0, 1], [0, 1]]
 
 
+def test_the_fair_odds_slider_stops_where_the_card_does():
+    """Nothing under the confidence floor is on the page, so nothing priced
+    above one over it is either; the slider went on to 3.00."""
+    selections = [{"date": "2026-09-12", "competition": "E0", "match": "a v b",
+                   "new_team": False, "key": "1x2_home", "group": "1x2",
+                   "selection": "Home win", "prob": pages.CONF_FLOOR,
+                   "fair_odds": 1 / pages.CONF_FLOOR, "validated": True}]
+    html = pages.render("card", c.Links("server"), dict(EMPTY, picks={
+        "n_fixtures": 1, "n_selections": 1, "groups": {}, "competitions": {},
+        "selections": selections}))
+    odds = re.search(r'id="f-odds" type="range" min="100" max="(\d+)"', html)
+    assert int(odds[1]) == 180 and int(odds[1]) / 100 <= 1 / pages.CONF_FLOOR
+    assert 'id="f-min" type="range" min="55"' in html
+
+
+def test_the_fixtures_page_promises_only_what_opening_a_match_shows():
+    selections = [{"date": "2026-09-12", "competition": "E0", "match": "a v b",
+                   "new_team": False, "key": "1x2_home", "prob": 0.5}]
+    html = pages.render("fixtures", c.Links("server"),
+                        dict(EMPTY, picks={"selections": selections}))
+    assert "every selection" not in html
+    assert "its selections at 55% confidence or better" in html
+
+
+def test_the_verdict_counts_the_picks_that_won_or_lost():
+    """It said 209 had landed over 344 settled, eight of which were void or had
+    no result and could never have landed."""
+    from hub import ledger
+    frame = _singles(120).assign(
+        outcome=["won"] * 66 + ["lost"] * 44 + ["void"] * 6 + [ledger.NO_RESULT] * 4)
+    head = ledger.summary(frame)
+    assert head["settled"] == 120
+    assert "66 landed against 66.0 claimed, over 110 picks won or lost." in (
+        pages._history_verdict(head))
+    # The threshold for reading anything into it counts the same way.
+    thin = ledger.summary(_singles(120).assign(outcome=["won"] * 99 + ["void"] * 21))
+    assert "Far too early" in pages._history_verdict(thin)
+
+
 def test_fixtures_show_one_match_day_at_a_time():
     selections = [
         {"date": day, "competition": "E0", "competition_name": "Premier League",
@@ -959,7 +998,7 @@ def test_a_bet_with_no_result_says_so_rather_than_reading_as_pending():
 
     html = pages.render("history", c.Links("server"), dict(EMPTY, ledger=frame))
     assert "No result" in html
-    assert "1 pick(s) settled with no result" in html
+    assert "1 pick settled with no result" in html
     # Up to the page data, which carries the name of every outcome.
     assert "Pending" not in html[:html.index('id="page-data"')]
     assert "nan" not in html.lower()

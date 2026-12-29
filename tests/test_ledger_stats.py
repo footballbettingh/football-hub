@@ -45,7 +45,9 @@ def test_the_summary_counts_wins_against_the_sum_of_the_claims():
     (300, 2.4, "Landing more often than it said"),
 ])
 def test_the_verdict_reads_the_record_in_standard_errors(settled, z, verdict):
-    head = {"settled": settled, "wins": 180, "expected_wins": 175.0, "z": z}
+    wins = settled * 6 // 10
+    head = {"settled": settled, "wins": wins, "losses": settled - wins,
+            "expected_wins": wins - 5.0, "z": z}
     assert verdict in pages._history_verdict(head)
 
 

@@ -307,8 +307,8 @@
         more.textContent = 'Show ' + Math.min(PAGE, list.length - showing) + ' more';
       }
       if (!list.length) {
-        body.innerHTML = '<tr><td colspan="10"><div class="empty">Nothing at this '
-          + 'confidence. Lower the slider.</div></td></tr>';
+        body.innerHTML = '<tr><td colspan="10"><div class="empty">Nothing matches. '
+          + 'Lower the confidence or the fair odds, or clear a filter.</div></td></tr>';
         acca();
         return;
       }
