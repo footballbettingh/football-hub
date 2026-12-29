@@ -9,6 +9,7 @@ pointed at a file instead of at HTML.
 
 import json
 from datetime import datetime, timezone
+from typing import Any
 
 import numpy as np
 
@@ -22,7 +23,7 @@ from .artifacts import EVIDENCE_JSON
 # Filters that were validated out of sample in the original project. Shown as
 # evidence, not applied to anything: a rule picked by looking at results has to
 # be scored on data that did not choose it.
-VALIDATED = dict(max_edge=0.08, exclude_competitions=("FL1",))
+VALIDATED: dict[str, Any] = dict(max_edge=0.08, exclude_competitions=("FL1",))
 VALIDATED_LABEL = "exclude FL1 + cap edge at 8%"
 
 BANDS = [(1.70, 2.00), (1.60, 2.50), (1.50, 3.00), (1.01, 99.0)]

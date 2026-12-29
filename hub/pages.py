@@ -328,8 +328,8 @@ def _card_payload(picks):
     rows = [row for row in picks["selections"] if (row["prob"] or 0) >= CONF_FLOOR]
     rows.sort(key=lambda row: -(row["prob"] or 0))
 
-    tables = {name: [] for name in CARD_INTERNED}
-    seen = {name: {} for name in CARD_INTERNED}
+    tables: dict[str, list] = {name: [] for name in CARD_INTERNED}
+    seen: dict[str, dict] = {name: {} for name in CARD_INTERNED}
 
     def intern(name, value):
         if value not in seen[name]:
@@ -748,7 +748,7 @@ def page_fixtures(links, ctx):
                         subtitle="Every upcoming match, market by market.")
 
     wanted = {key for key, _, _ in HEADLINE}
-    matches = {}
+    matches: dict[str, dict] = {}
     for row in picks["selections"]:
         entry = matches.setdefault(row["match"], {
             "date": row["date"], "kickoff": row.get("kickoff"),

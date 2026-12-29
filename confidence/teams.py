@@ -234,7 +234,7 @@ def build_resolver(candidates, names=()):
             cache[name] = resolve(name, candidates)
         return cache[name]
 
-    claimed = {}
+    claimed: dict[str, set[str]] = {}
     for name in set(names):
         club = lookup(name)
         if club is not None:

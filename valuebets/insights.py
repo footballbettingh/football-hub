@@ -295,14 +295,14 @@ def market_split(bets):
     """Different markets, different error profiles. A pooled ROI hides that."""
     if bets.empty or "market" not in bets.columns or bets.market.nunique() < 2:
         return None
-    rows, best = [], None
+    rows, best = [], ("", 0, 0.0)
     for market, chunk in bets.groupby("market"):
         lo, hi = bootstrap_roi_ci(chunk.pnl)
         roi = _roi(chunk)
         rows.append([market, f"{len(chunk):,}", f"{chunk.odds.mean():.2f}",
                      f"{chunk.won.mean() * 100:.1f}%", f"{roi:+.2f}%",
                      f"[{lo:+.1f}%, {hi:+.1f}%]"])
-        if best is None or len(chunk) > best[1]:
+        if len(chunk) > best[1]:
             best = (market, len(chunk), lo)
     rows.sort(key=lambda r: -int(r[1].replace(",", "")))
 

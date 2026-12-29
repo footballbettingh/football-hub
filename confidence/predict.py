@@ -25,8 +25,11 @@ def fuse(lam_model, mu_model, rho_model, lam_market, mu_market, rho_market,
     log-lambda space: blending there keeps a blend of two Poissons a Poisson,
     and makes weight 0 and 1 reproduce the inputs exactly.
     """
-    fused = fuse_arrays(*(np.asarray([value], dtype=float) for value in (
-        lam_model, mu_model, rho_model, lam_market, mu_market, rho_market)), weight)
+    def one(value):
+        return np.asarray([value], dtype=float)
+
+    fused = fuse_arrays(one(lam_model), one(mu_model), one(rho_model),
+                        one(lam_market), one(mu_market), one(rho_market), weight)
     return tuple(float(values[0]) for values in fused)
 
 
@@ -89,9 +92,9 @@ def build_arrays(predictions, weight, max_goals=12, keys=None, anchor=None):
             if slot is not None:
                 target[rows, slot] = column_values
 
-    lam, mu, rho = fuse_arrays(*(column(name) for name in (
-        "lam_model", "mu_model", "rho_model", "lam_market", "mu_market",
-        "rho_market")), weight)
+    lam, mu, rho = fuse_arrays(
+        column("lam_model"), column("mu_model"), column("rho_model"),
+        column("lam_market"), column("mu_market"), column("rho_market"), weight)
     corner_lam, corner_mu = column("corner_lam"), column("corner_mu")
     for start in range(0, n, BLOCK):
         rows = np.arange(start, min(start + BLOCK, n))
@@ -133,7 +136,7 @@ def out_of_sample_arrays(predictions, weight, folds=5, max_goals=12):
                   if position else None)
         keys, block, outcomes = build_arrays(predictions.iloc[part], weight, max_goals,
                                              anchor=anchor)
-        if probs is None:
+        if probs is None or results is None:
             probs = np.full((len(predictions), len(keys)), np.nan, dtype=np.float32)
             results = np.full((len(predictions), len(keys)), -1, dtype=np.int8)
         probs[part], results[part] = block, outcomes

@@ -19,6 +19,7 @@ that one did not:
 """
 
 import warnings
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -113,8 +114,12 @@ class PoissonModel:
 
         self.teams = None
         self.index = {}
-        self.attack = self.defence = None
-        self.home_adv = self.base = None
+        # Any: arrays and floats once `fit` has run; what may read them before
+        # that looks for the None.
+        self.attack: Any = None
+        self.defence: Any = None
+        self.home_adv: Any = None
+        self.base: Any = None
         self.rho = 0.0
         self.n_matches = 0
         self.scale = (1.0, 1.0)     # count units -> goal units, for shot models

@@ -75,7 +75,8 @@ class Beta:
             # A negative slope would bend the curve back on itself. Leave that
             # end out and fit the rest again, which is how the paper does it.
             if theta[:2].min() >= 0:
-                return cls(*theta, n=len(probs))
+                a, b, c = theta
+                return cls(a, b, c, n=len(probs))
             used.remove(int(np.argmin(theta[:2])))
 
     def __call__(self, probs):
@@ -216,7 +217,7 @@ class Calibrators:
         """`probs` and `results` are the [match, selection] arrays; `mask`
         restricts the fit to rows whose result was known in time."""
         rows = np.ones(len(probs), dtype=bool) if mask is None else np.asarray(mask)
-        columns = {}
+        columns: dict[str, list[int]] = {}
         for index, key in enumerate(keys):
             scope, flipped = calibration_scope(key)
             columns.setdefault(scope, [])
