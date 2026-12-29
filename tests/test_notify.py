@@ -217,3 +217,59 @@ def test_telegram_refusal_surfaces_the_reason(monkeypatch):
         status=403))
     with pytest.raises(notify.NotifyError, match="administrator rights"):
         notify.send_message("hi", token="T", chats="-1002")
+
+
+def _telegram(monkeypatch, *answers):
+    """Telegram giving these answers in turn: an exception to raise, or a body
+    and its status. Returns the pauses taken and how many answers are left."""
+    left, pauses = list(answers), []
+
+    def fake_post(*a, **k):
+        answer = left.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return _FakeResponse(*answer)
+
+    monkeypatch.setattr(notify.requests, "post", fake_post)
+    monkeypatch.setattr(notify.time, "sleep", pauses.append)
+    return pauses, left
+
+
+OK = ({"ok": True, "result": {"message_id": 1}}, 200)
+RESET = notify.requests.ConnectionError("Connection aborted.")
+
+
+def test_a_reset_connection_is_tried_again(monkeypatch):
+    """28 December: one ConnectionResetError, no pick in the channel, and a
+    green run."""
+    pauses, left = _telegram(monkeypatch, RESET, ({"ok": False}, 502), OK)
+    assert notify.send_message("hi", token="T", chats="1") == ["1"]
+    assert pauses == [2, 10] and not left
+
+
+def test_telegram_names_the_wait_when_it_turns_a_burst_away(monkeypatch):
+    pauses, _ = _telegram(
+        monkeypatch, ({"ok": False, "parameters": {"retry_after": 7}}, 429),
+        ({"ok": False, "parameters": {"retry_after": 9000}}, 429), OK)
+    notify.send_message("hi", token="T", chats="1")
+    assert pauses == [7, notify.MAX_RETRY_AFTER]
+
+
+def test_giving_up_says_so_without_the_token(monkeypatch):
+    dead = notify.requests.ConnectionError("no route to /bot12345:SECRET/sendMessage")
+    pauses, left = _telegram(monkeypatch, *[dead] * 4)
+    with pytest.raises(notify.NotifyError) as caught:
+        notify.send_message("hi", token="12345:SECRET", chats="1")
+    assert "unreachable" in str(caught.value) and "SECRET" not in str(caught.value)
+    assert pauses == list(notify.RETRY_PAUSES) and not left
+
+
+@pytest.mark.parametrize("answer", [
+    notify.requests.ReadTimeout("read timed out"),           # it may have gone out
+    ({"ok": False, "description": "chat not found"}, 400),   # it never will
+])
+def test_what_asking_again_cannot_mend_is_asked_once(monkeypatch, answer):
+    pauses, left = _telegram(monkeypatch, answer, OK)
+    with pytest.raises(notify.NotifyError):
+        notify.send_message("hi", token="T", chats="1")
+    assert pauses == [] and left == [OK]
