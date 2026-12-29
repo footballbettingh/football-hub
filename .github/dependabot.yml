@@ -1,13 +1,19 @@
 # Every version here is pinned — the actions to a commit, the Python packages
-# to a release — so nothing changes under the daily run unless it arrives as a
-# pull request the tests have passed.
+# to a release and the checksums of its files — so nothing changes under the
+# daily run unless it arrives as a pull request the tests have passed.
+#
+# `uv` and not `pip`: the requirements files are worked out from the .in files
+# by `uv pip compile`, for Windows and Linux at once, and this is the updater
+# that runs the same command again. Both folders have a pair of them.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-  - package-ecosystem: pip
-    directory: /
+  - package-ecosystem: uv
+    directories:
+      - /
+      - /.github/audit
     schedule:
       interval: weekly
