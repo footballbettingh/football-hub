@@ -107,8 +107,12 @@ def test_an_unreachable_telegram_does_not_print_the_token(monkeypatch):
             f"Max retries exceeded with url: {url.split('api.telegram.org')[1]}")
 
     monkeypatch.setattr(notify.requests, "post", refuse)
+    # It is tried again after 2, 10 and 30 seconds, and the test sat them out.
+    pauses: list[int] = []
+    monkeypatch.setattr(notify.time, "sleep", pauses.append)
     with pytest.raises(notify.NotifyError) as caught:
         notify._api("sendMessage", token=TOKEN)
+    assert pauses == list(notify.RETRY_PAUSES)
     assert "unreachable" in str(caught.value)
     assert TOKEN not in _printed(caught.value)
 
