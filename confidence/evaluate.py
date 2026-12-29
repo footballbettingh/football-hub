@@ -222,9 +222,9 @@ def key_price_factors(keys, probs, results, rows=None, step=1.025, min_n=300):
 
     They differ by a lot, and a per-group calibrator cannot fix it. Inside the
     60-64% band the corner lines alone spanned 15.8 points between the best-
-    and worst-behaved selection, in both directions at once — and isotonic
-    regression is monotone, so a single curve for the group cannot pull one up
-    while pushing the other down.
+    and worst-behaved selection, in both directions at once — and a
+    calibration curve never reorders, so a single one for the group cannot pull
+    one up while pushing the other down.
 
     `factor` is actual / predicted, capped at 1, on the same one-sided rule as
     `confidence_score`: landing more often than claimed is a forecast being

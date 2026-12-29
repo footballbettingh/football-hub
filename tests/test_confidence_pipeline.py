@@ -323,11 +323,30 @@ def test_a_fixture_with_no_totals_price_is_still_priced():
     assert table["prob"].between(0, 1).all()
 
 
+def test_the_card_and_the_history_price_a_match_alike():
+    """The record behind the card is the walk-forward's, so a match has to get
+    the same numbers from both — whether its total is quoted or not."""
+    history, teams = fake_history()
+    last = history["date"].max()
+    train = history[history["date"] < last]
+    for totals in ({"over25_odds_cons": 1.90, "under25_odds_cons": 1.95}, {}):
+        fixture = _one_fixture(teams, **totals).assign(date=last)
+        card = picks_mod.price_fixtures(train, fixture, calibrators=None, weight=1.0,
+                                        min_train=60).set_index("key")["prob_raw"]
+        played = fixture.assign(season="x", home_goals=1.0, away_goals=1.0)
+        walked = walkforward.run(pd.concat([train, played]), refit_days=1, min_train=60,
+                                 progress=None, since={"TEST": last})
+        keys, probs, _ = predict.build_arrays(walked, weight=1.0)
+        assert walked["has_totals"].tolist() == [bool(totals)]
+        for key in ("1x2_home", "ou2.5_over", "btts_yes", "tt1.5_away_over"):
+            assert card[key] == pytest.approx(probs[0, keys.index(key)], abs=1e-5), key
+
+
 def test_a_selection_that_overstates_itself_at_a_price_is_marked_down():
     """One calibrator per market group cannot fix this and never could: inside
     a single confidence band the corner lines spanned 15.8 points between the
-    best- and worst-behaved selection, in both directions at once, and isotonic
-    regression is monotone."""
+    best- and worst-behaved selection, in both directions at once, and a
+    calibration curve never reorders."""
     keys = ["ou2.5_over", "btts_yes", "corners9.5_over"]
     n = 800
     probs = np.full((n, 3), 0.625, dtype=np.float32)

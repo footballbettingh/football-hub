@@ -8,7 +8,9 @@ totals) is quietly built on a different opinion than the one the market held.
 import numpy as np
 import pytest
 
-from confidence.implied import DEVIG_METHODS, devig, implied_lambdas
+from confidence import config
+from confidence.implied import (DEVIG_METHODS, _outcome_probs, devig, implied_lambdas,
+                                market_lambdas)
 from confidence.poisson import score_matrix
 
 
@@ -80,3 +82,38 @@ def test_repricing_a_real_looking_line():
     lam, mu, rho, resid = implied_lambdas(q[0], q[1], q[2], q_over, rho=-0.03)
     assert resid < 1e-4
     assert 0.5 < lam < 3.0 and 0.5 < mu < 3.0
+
+
+# -- a total nobody quoted ----------------------------------------------------
+
+LINE = (0.46, 0.28, 0.26)                    # 1X2, as the market has it
+MODEL = (1.6, 1.2, -0.05)                    # a goals model expecting more goals
+
+
+def _over(lam, mu, rho):
+    return _outcome_probs(lam, mu, rho, 12)[3]
+
+
+def test_a_quoted_total_leaves_the_model_out():
+    fitted = market_lambdas(LINE, 0.52, *MODEL)
+    assert fitted[:3] == pytest.approx(
+        implied_lambdas(*LINE, 0.52, rho=-0.05, init=MODEL[:2])[:3], abs=1e-6)
+    assert market_lambdas(LINE, 0.52, 1.0, 0.9, -0.05)[:3] == pytest.approx(
+        fitted[:3], abs=1e-5)
+
+
+@pytest.mark.parametrize("missing", [None, float("nan")])
+def test_a_missing_total_is_shared_and_the_match_result_is_not(missing, monkeypatch):
+    """The model has a say on how many goals, none on who wins: the 1X2 was
+    quoted, and comes back exactly whatever share the goals are split in."""
+    overs = {}
+    for share in (0.0, 0.5, 1.0):
+        monkeypatch.setattr(config, "UNQUOTED_TOTAL_WEIGHT", share)
+        lam, mu, rho, resid = market_lambdas(LINE, missing, *MODEL)
+        assert _outcome_probs(lam, mu, rho, 12)[:3] == pytest.approx(LINE, abs=1e-5)
+        assert resid < 1e-5
+        overs[share] = _over(lam, mu, rho)
+    from_draw = _over(*implied_lambdas(*LINE, None, rho=-0.05)[:3])
+    assert overs[0.0] == pytest.approx(_over(*MODEL), abs=1e-5)
+    assert overs[1.0] == pytest.approx(from_draw, abs=1e-5)
+    assert min(overs[0.0], overs[1.0]) < overs[0.5] < max(overs[0.0], overs[1.0])

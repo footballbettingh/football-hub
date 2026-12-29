@@ -467,7 +467,7 @@ FULL_EVERY_DAYS = 7
 # the tail is not enough: every row was priced by something that no longer
 # exists.
 _MODEL_SETTINGS = ("REFIT_DAYS", "MIN_TRAIN_MATCHES", "HALF_LIFE_DAYS", "RIDGE",
-                   "CORNER_SHRINK", "DEVIG")
+                   "CORNER_SHRINK", "DEVIG", "UNQUOTED_TOTAL_WEIGHT")
 
 _KEY = ["competition", "date", "home", "away"]
 _RESULTS = ["home_goals", "away_goals", "total_corners"]

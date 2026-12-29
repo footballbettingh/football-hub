@@ -25,6 +25,7 @@ lets the closing line answer questions it was never asked.
 import numpy as np
 from scipy.optimize import brentq, least_squares
 
+from . import config
 from .poisson import poisson_pmf
 
 DEVIG_METHODS = ("proportional", "power", "shin")
@@ -152,3 +153,33 @@ def implied_lambdas(q_home, q_draw, q_away, q_over=None, rho=0.0,
     lam, mu = float(np.exp(fit.x[0])), float(np.exp(fit.x[1]))
     out_rho = float(fit.x[2]) if fit_rho else float(rho)
     return lam, mu, out_rho, float(np.max(np.abs(fit.fun)))
+
+
+def market_lambdas(q_1x2, q_over, lam_model, mu_model, rho_model, max_goals=12):
+    """`implied_lambdas` for one match, the goals model standing in for a
+    totals price nobody quoted. What the history and the card both price with.
+
+    The three 1X2 prices say which side is stronger and next to nothing about
+    how many goals to expect: without a total, that is read off the draw price
+    alone. So where the total is missing one is made up — halfway, in
+    log-odds, between that reading and what the goals model expects
+    (`config.UNQUOTED_TOTAL_WEIGHT`) — and the fit is made to it as to a
+    quoted one. rho is free to take up the difference, so the 1X2 the market
+    did quote is still reproduced, to within a point on 999 matches in 1,000;
+    moving the lambdas themselves toward the model's would have dragged the
+    match result along with the goals.
+    """
+    q_home, q_draw, q_away = (float(q) for q in q_1x2)
+    lam, mu, rho, resid = implied_lambdas(q_home, q_draw, q_away, q_over, rho=rho_model,
+                                          init=(lam_model, mu_model),
+                                          max_goals=max_goals)
+    if q_over is not None and q_over == q_over:
+        return lam, mu, rho, resid
+
+    from_draw = _outcome_probs(lam, mu, rho, max_goals)[3]
+    from_goals = _outcome_probs(lam_model, mu_model, rho_model, max_goals)[3]
+    weight = config.UNQUOTED_TOTAL_WEIGHT
+    log_odds = (weight * np.log(from_draw / (1 - from_draw))
+                + (1 - weight) * np.log(from_goals / (1 - from_goals)))
+    return implied_lambdas(q_home, q_draw, q_away, float(1 / (1 + np.exp(-log_odds))),
+                           rho=rho, init=(lam, mu), max_goals=max_goals)
