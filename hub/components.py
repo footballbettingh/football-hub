@@ -168,15 +168,20 @@ class Links:
     """Where a page link points: `/fixtures` under the server, `fixtures.html`
     on disk and on Pages.
 
+    `root` goes in front of every static link. Only the 404 page needs it: it
+    is served at whatever address was asked for, however deep, and a link
+    relative to that leads nowhere.
+
     The site is read-only. Nothing on a page rebuilds anything; every job that
     writes an artifact is a command in the README, run from a terminal where
     its output and its exit code are visible.
     """
 
-    def __init__(self, mode="server"):
+    def __init__(self, mode="server", root=""):
         if mode not in ("server", "static"):
             raise ValueError(f"unknown link mode {mode!r}")
         self.mode = mode
+        self.root = root
 
     @property
     def interactive(self):
@@ -184,14 +189,14 @@ class Links:
 
     def href(self, page):
         if self.mode == "static":
-            return f"{page}.html"
+            return f"{self.root}{page}.html"
         return "/" if page == "index" else f"/{page}"
 
     def asset(self, name):
         if self.mode == "static":
             # No query string: a static export may be opened over file://,
             # where some browsers refuse a URL with one.
-            return f"assets/{name}"
+            return f"{self.root}assets/{name}"
         # Fonts are downloaded, never hand-edited, and the <link rel=preload>
         # in the head has to ask for the byte-identical URL that fonts.css
         # asks for — a stamp on one and not the other fetches the file twice.
@@ -218,8 +223,11 @@ def built_at(now=None):
 
 
 def layout(links, title, current, body_html, page_data=None, subtitle="",
-           badges=(), show_head=True):
+           badges=(), show_head=True, listed=True):
     """Full page shell: topbar, nav, header, body, footer.
+
+    `listed=False` is for a page with no address of its own, the 404: search
+    engines are told to leave it out rather than which address to file it under.
 
     `show_head=False` drops the standard page heading for a page that brings
     its own — the landing hero is an <h1>, and a second one above it would be
@@ -255,6 +263,8 @@ def layout(links, title, current, body_html, page_data=None, subtitle="",
     full_title = e(title) if title == SITE_NAME else f"{e(title)} · {SITE_NAME}"
     description = e(subtitle) if subtitle else SITE_TAGLINE
     canonical = f"{SITE_URL}/" if current == "index" else f"{SITE_URL}/{current}.html"
+    indexing = (f'<link rel="canonical" href="{canonical}">' if listed
+                else '<meta name="robots" content="noindex">')
 
     data_script = ""
     if page_data is not None:
@@ -275,7 +285,7 @@ def layout(links, title, current, body_html, page_data=None, subtitle="",
 <title>{full_title}</title>
 <meta name="description" content="{description}">
 <meta name="theme-color" content="#0d211c">
-<link rel="canonical" href="{canonical}">
+{indexing}
 <link rel="icon" href="{FAVICON_DATA_URI}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{SITE_NAME}">
@@ -478,6 +488,12 @@ def insight_card(insight, heading_level="h3"):
   <p class="detail">{insight['detail']}</p>
   {evidence_html}
 </section>"""
+
+
+def jump_links(items):
+    """The sections of a long page, from its top. items: (id, label)."""
+    return ('<nav class="jump" aria-label="On this page">' + "".join(
+        f'<a href="#{e(target)}">{e(label)}</a>' for target, label in items) + "</nav>")
 
 
 def next_links(links, items):

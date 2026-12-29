@@ -1,4 +1,4 @@
-"""The same seven pages, written to disk as files.
+"""The same seven pages, written to disk as files, and a 404 for Pages to serve.
 
 This exists so the local server is not the only way to read the thing: the
 export opens over `file://`, drops onto a USB stick, and is the exact artefact
@@ -9,6 +9,7 @@ other — the only difference is how a link to another page is spelled.
 
 import shutil
 from pathlib import Path
+from urllib.parse import urlparse
 
 from . import clock, components, pages
 from valuebets import config as vb_config
@@ -35,6 +36,12 @@ def export(out_dir="site"):
     for page in pages.BUILDERS:
         (out / f"{page}.html").write_text(pages.render(page, links, context),
                                           encoding="utf-8")
+
+    # Pages serves this file for any address it has nothing at, so its links
+    # start from the site's own root rather than from where the reader is.
+    root = urlparse(components.SITE_URL).path.rstrip("/") + "/"
+    (out / "404.html").write_text(
+        pages.page_not_found(components.Links("static", root)), encoding="utf-8")
 
     _write_sitemap(out)
     return out

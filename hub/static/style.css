@@ -107,6 +107,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Sliders and tick boxes in the brand's green rather than the browser's blue. */
+:root { accent-color: var(--brand); }
 body {
   margin: 0; background: var(--page); color: var(--text-primary);
   font: 15px/1.65 var(--font-sans);
@@ -214,11 +216,13 @@ button.theme:hover { color: var(--text-primary); }
   border-radius: 10px; border: 1px solid var(--border); max-width: 48ch; }
 .status .icon { flex: none; width: 20px; height: 20px; margin-top: 1px; }
 .status .t { font-weight: 600; font-size: 13.5px; margin-bottom: 2px; }
-.status .d { font-size: 12.5px; color: var(--text-secondary); }
+.status .d { font-size: 12.5px; color: var(--text-secondary); max-width: 76ch; }
+/* A notice between two panels is a panel too: their width and their gap. */
+main > .status { max-width: none; background: var(--surface-1); margin-bottom: 20px; }
 
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px;
   background: var(--border); border: 1px solid var(--border); border-radius: 10px;
-  overflow: hidden; margin-top: 22px; }
+  overflow: hidden; margin: 22px 0; }
 .kpi { background: var(--surface-1); padding: 14px 16px; }
 .kpi .k { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px; }
 .kpi .v { font-size: 21px; font-weight: 620; letter-spacing: -0.015em; }
@@ -334,14 +338,23 @@ tbody tr:hover { background: color-mix(in srgb, var(--text-primary) 4%, transpar
   background: var(--page); color: var(--text-secondary); }
 .more:hover { color: var(--text-primary); border-color: var(--series-1); }
 .more[hidden] { display: none; }
-.pager .n { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+.pager .n { font-size: 11.5px; font-weight: 400; margin-left: 3px; }
+/* The days of the two books, which wrapped at the hyphens of the date. */
+.paged[data-per-page] td:first-child { white-space: nowrap; }
 /* The day buttons sit above their table rather than under it. */
 .paged > .pager:first-child { margin: 0 0 12px; }
 /* Paging scrolls the table's top back into view; this keeps it clear of the
    sticky topbar rather than tucked under it. */
 .paged { scroll-margin-top: 72px; }
 .empty { padding: 26px; text-align: center; color: var(--text-secondary); font-size: 13px; }
-
+/* The sections of a long page, linked from its top: on a phone the card's own
+   table starts five screens down. The landing spot clears the sticky topbar. */
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.jump a { display: inline-flex; align-items: center; font-size: 13px; padding: 6px 13px;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1);
+  color: var(--text-secondary); text-decoration: none; }
+.jump a:hover { color: var(--text-primary); border-color: var(--series-1); }
+.card[id] { scroll-margin-top: 72px; }
 
 footer.site { color: var(--text-secondary); font-size: 12.5px; line-height: 1.65;
   border-top: 1px solid var(--border); padding-top: 18px; margin-top: 10px; }
@@ -381,7 +394,11 @@ tr.unvalidated td { color: var(--muted); }
   color: var(--warning); }
 .tag.critical { border-color: color-mix(in srgb, var(--critical) 55%, var(--border));
   color: var(--critical); }
-td.pickbox { width: 30px; padding-right: 0; }
+/* The label fills the cell, so a tap beside the box still ticks it. */
+td.pickbox { width: 30px; padding: 0; height: 1px; }
+td.pickbox label { display: flex; align-items: center; height: 100%; padding: 8px 0 8px 12px;
+  cursor: pointer; }
+td.pickbox input { margin: 0; }
 
 /* Accumulator tray: only appears once something is ticked. */
 .acca { position: sticky; bottom: 0; z-index: 20; margin-top: 14px;
@@ -504,10 +521,23 @@ table.slips th:nth-child(2), table.slips td:nth-child(2) { width: 60%; }
   table.stack td .tag:first-child { margin-left: 0; }
   table.stack .confbar { display: none; }
   table.stack > tbody > tr.unvalidated > td { color: var(--muted); }
-  /* The card's tick box sits in the margin, beside all three lines. */
-  table.cardtable.stack > tbody > tr { position: relative; padding-left: 32px; }
-  table.cardtable.stack > tbody > tr > td.pickbox { position: absolute; left: 0; top: 12px; }
-  table.cardtable.stack td.pickbox input { width: 18px; height: 18px; margin: 0; }
+  /* The card's tick box sits in the margin, beside all three lines, and the
+     whole of that margin ticks it. */
+  table.cardtable.stack > tbody > tr { position: relative; padding-left: 38px; }
+  table.cardtable.stack > tbody > tr > td.pickbox { position: absolute; left: -8px; top: 0;
+    bottom: 0; width: 44px; height: auto; }
+  table.cardtable.stack td.pickbox label { align-items: flex-start; padding: 11px 0 0 8px; }
+  table.cardtable.stack td.pickbox input { width: 22px; height: 22px; }
+
+  /* ---- what a finger has to hit ----
+     Everything pressed is at least 40px high. The type in a field is 16px,
+     because an iPhone zooms the whole page into a field set any smaller. */
+  .filters select, .filters input[type="search"] { font-size: 16px; min-height: 44px; }
+  .filters .pill { min-height: 44px; padding: 4px 14px; font-size: 13px; gap: 8px; }
+  .filters .pill input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
+  .filters .pill input[type="range"] { height: 34px; }
+  .pager button, .more, .acca button, .jump a { min-width: 40px; min-height: 40px; }
+  button.fx-open { padding: 6px 0; margin: -6px 0; }
   /* A slip's legs, grouped on a panel of their own under its figures. */
   table.slips > tbody > tr > td.s-block .slip-legs { background: var(--page);
     border-radius: 8px; padding: 8px 12px; }
@@ -524,12 +554,16 @@ table.slips th:nth-child(2), table.slips td:nth-child(2) { width: 60%; }
   .card { padding: 18px 16px; border-radius: 10px; margin-bottom: 14px; }
   .pagehead { padding: 24px 0 16px; }
   .pagehead h1 { font-size: 23px; }
-  .kpis { margin-top: 16px; }
+  .kpis { margin: 16px 0 14px; }
+  main > .status { margin-bottom: 14px; }
   .kpi { padding: 12px 14px; }
   .kpi .v { font-size: 19px; }
   .hero { font-size: 40px; }
   .verdict, .pick { gap: 18px; }
-  .filters input[type="search"] { flex: 1 1 100%; }
+  .filters input[type="search"], .filters .pill:has(input[type="range"]) { flex: 1 1 100%; }
+  .filters .pill input[type="range"] { flex: 1 1 auto; min-width: 0; }
+  .filters select { flex: 1 1 130px; min-width: 0; }
+  .filters .pill { padding: 4px 12px; font-size: 12.5px; gap: 6px; }
   .filters .count { margin-left: 0; }
 
   /* A table that still scrolls sideways keeps its first column in place, so
