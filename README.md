@@ -570,6 +570,19 @@ second region add" were answered from. Those are gzipped, about 6 KB each
 against 121 KB plain, so a year of paced fetching is about sixteen megabytes
 rather than three hundred and twenty.
 
+**The price history has a second copy.** GitHub deletes a cache nobody has read
+for a week, so a pause that long would take every price bought so far with it.
+Each run therefore also uploads the price files and the raw responses as an
+artifact called `price-history`, kept for ninety days, and a run that finds no
+cache starts from the newest one. This repository is public and so are its
+artifacts, while The Odds API's terms let its data be stored but not handed out
+as files, so the copy is encrypted with the `BACKUP_PASSPHRASE` secret. Without
+that secret there is no copy, and every run says so. To open one by hand:
+
+```bash
+gpg --decrypt prices.tar.gz.gpg | tar -xz
+```
+
 **The ledger is committed back.** Everything else under `data/` is derived and
 can be rebuilt; `best_picks.csv` and `best_accas.csv` cannot, because each row
 was written down *before* its match. The workflow commits and pushes them after
@@ -604,8 +617,9 @@ Repo → **Settings → Pages → Source: GitHub Actions**, then
 | `ODDS_API_KEY` | upcoming prices, and therefore the fixture list |
 | `TELEGRAM_BOT_TOKEN` | the daily message |
 | `TELEGRAM_CHAT_ID` | who receives it |
+| `BACKUP_PASSPHRASE` | the encrypted copy of the price history; any long random text, kept somewhere else too |
 
-All three are optional in the sense that the run degrades rather than fails
+All of them are optional in the sense that the run degrades rather than fails
 without them — but with no odds key there are no upcoming fixtures, and so no
 card. Each is handed only to the step that fetches and notifies, and the
 workflow's token can push only from the step that commits the ledger. A
