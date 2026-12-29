@@ -691,18 +691,34 @@ The short version, with the measurements in
    0.0014 on team totals, and nothing measurable on the match result or
    anything derived from it alone — which is the signature of a missing rho,
    and lands on the three markets most of the slate is picked from.
-3. Fuse in a joint-MLE goals model at **10%**. Measured, not assumed: 0.90 beats
-   both 0.75 and the pure market, paired by match at p = 2.3e-07.
+3. Let a joint-MLE goals model speak **where the price is silent**. A pair of
+   Poisson means says two things: which side is stronger, and how many goals to
+   expect. Where the 1X2 and the Over/Under 2.5 are both quoted the price
+   answers both, and the model is left out: over 29,142 matches out of sample
+   the price alone scores 0.18383 (Brier), 0.18388 with a tenth of the model in
+   it, 5.7 standard errors apart.
+
+   Seventeen leagues have no totals price in their history, and there the
+   implied total is read off the draw price alone, and badly: the over 2.5 was
+   3.2 points off its record in the average one of them. There the model helps
+   make a stand-in total, half its own and half the draw price's, and the
+   matrix is fitted to that and to the quoted 1X2 together, so the match
+   result stays the market's. That takes 0.0005 of Brier off those leagues.
+   The half was chosen on matches before July 2025 and is the best share on
+   those after it too. A live fixture that comes without a total, about one in
+   ten, is priced the same way.
+
+   It was one weight of 0.9 everywhere, chosen on a sweep that pooled the two
+   kinds of league: too much model for the first, far too little for the second.
 
    All of that is measured on closing prices, and the card is priced a day or
    two earlier. Two ways of adjusting for that were tried on the early
-   (Friday-afternoon) prices football-data keeps beside the closing ones, over
-   35,163 matches out of sample, and both turned down: a lower market weight
-   against the early price (0.9 still wins: Brier 0.18462, 0.18470 at 0.75),
-   and calibrating on early prices instead of closing ones (0.18462 against
-   0.18459 — the two lean the same way and differ only in how much they know).
-   The early price's real cost, 0.18398 on the closing line against 0.18459,
-   is paid down by buying the price later, which is what the paced fetch does.
+   (Friday-afternoon) prices football-data keeps beside the closing ones, and
+   both turned down: a lower market weight against the early price (1.0 still
+   beats 0.9, and 0.8 is worse than either), and calibrating on early prices
+   instead of closing ones (the two lean the same way and differ only in how
+   much they know). The early price's real cost, 0.0006 of Brier, is paid down
+   by buying the price later, which is what the paced fetch does.
    Nor does Pinnacle's closing price beat the average of the books it would
    replace (RPS 0.20186 against 0.20187 over 34,050 matches), and football-data
    stopped publishing it in 2025.
@@ -710,8 +726,8 @@ The short version, with the measurements in
    The goals model starts a team new to its league at the league average, and
    gets promoted sides wrong for it — 0.10 goals a match too many scored and
    0.16 too few let in over their first five, still visible after twenty — and
-   relegated ones the other way. It is left that way, because the line at 90%
-   already knows who came up: correcting the fused numbers with factors fitted
+   relegated ones the other way. It is left that way, because the price already
+   knows who came up: correcting the fused numbers with factors fitted
    on the very matches scored, a ceiling, gains 0.000017 Brier over the card.
    Corners show no newcomer effect on the totals the card prices.
 4. **Shrink the corner strengths to 55%** before reading a corner line off
@@ -739,14 +755,15 @@ The short version, with the measurements in
    expectation is scaled for it (`confidence/corners.py`). Two coefficients,
    fitted on earlier matches only; out of sample the corner lines' Brier score
    fell by 0.0005 to 0.0007 on every split tried.
-5. **Calibrate** each line with isotonic regression fitted only on earlier
-   matches — one curve per line, learned on one side of it, the other side its
-   complement. It was one curve per market, pooling lines that err in opposite
-   directions; per line, the average gap between a line's claim and its record
-   fell from 0.57 to 0.17 points on the goal totals, 0.68 to 0.20 on team
-   totals and 2.43 to 0.53 on both-teams-to-score, out of sample. The three
-   results and the three double chances, which have no single partner, keep
-   one curve each market.
+5. **Calibrate** each line with a smooth curve (beta calibration, three numbers)
+   fitted only on earlier matches — one curve per line, learned on one side of
+   it, the other side its complement. The three results and the three double
+   chances, which have no single partner, keep one curve each market. One curve
+   per market pooled lines that err in opposite directions, and isotonic
+   regression, which this replaced, took any shape and carried the luck of the
+   few hundred matches behind each step: the smooth curve scores better on
+   every market out of sample (Brier -0.00010 over 46,580 matches, 7 standard
+   errors).
 6. **Cap** each market at the highest confidence its own record supports.
    Corners stop at 85% and BTTS at 70% because they overstated themselves above
    that; the rest stop where the sample runs out.

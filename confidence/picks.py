@@ -20,7 +20,7 @@ import pandas as pd
 
 from . import config, evaluate
 from .corners import CornerAnchor
-from .implied import devig, implied_lambdas
+from .implied import devig, market_lambdas
 from .teams import build_resolver
 from .markets import group_of, label
 from .poisson import BlendedGoalsModel, PoissonModel
@@ -71,7 +71,9 @@ def _fixture_market(row, method):
     1X2, so it costs nothing extra. With 1X2 alone the implied fit has two
     prices for two lambdas, so it is exact and rho stays at whatever the goals
     model guessed; adding the total frees rho to absorb the low-scoring,
-    draw-heavy structure that independent Poissons get wrong.
+    draw-heavy structure that independent Poissons get wrong. A fixture without
+    one gets a stand-in, half of it the goals model's (`market_lambdas`), as
+    every such match in the history does.
 
     Leaving it out meant the card ran a different procedure from the
     walk-forward that validated it. Priced both ways over 9,000 historical
@@ -101,11 +103,11 @@ def _fixture_market(row, method):
 
 
 # What decides between two candidates the ranking cannot tell apart: the
-# sooner match, then the match, then the market, alphabetically. Isotonic
-# calibration is a step function, so equal probabilities are the rule rather
-# than the exception, and without this the order among them was whatever an
-# unstable sort left — which changed with the input's order and with the pandas
-# version (2.3 and 3.0 chose a different second leg for the same 2-leg slip).
+# sooner match, then the match, then the market, alphabetically. Two matches at
+# the same prices are equal on everything the ranking reads, and without this
+# the order among them was whatever an unstable sort left — which changed with
+# the input's order and with the pandas version (2.3 and 3.0 chose a different
+# second leg for the same 2-leg slip).
 # A pick has to be a function of the numbers, not of how they happened to be
 # shuffled.
 TIE_BREAK = ["date", "match", "key"]
@@ -203,9 +205,8 @@ def _price_one(fixture, model, corners, weight, devig_method, competition,
         lam, mu, rho = lam_model, mu_model, model.rho
         lam_market = mu_market = resid = np.nan
     else:
-        lam_market, mu_market, rho_market, resid = implied_lambdas(
-            float(q[0]), float(q[1]), float(q[2]), q_over, rho=model.rho,
-            init=(lam_model, mu_model))
+        lam_market, mu_market, rho_market, resid = market_lambdas(
+            q, q_over, lam_model, mu_model, model.rho)
         lam, mu, rho = fuse(lam_model, mu_model, model.rho,
                             lam_market, mu_market, rho_market, weight)
 

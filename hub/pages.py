@@ -1406,7 +1406,7 @@ def page_reliability(links, ctx):
                     subtitle="A confidence number is only worth reading next to the "
                              "record of what that confidence has been worth.",
                     badges=[f"{total:,} graded selections", "walk-forward",
-                            "isotonic calibration"])
+                            "one curve per line"])
 
 
 # -- 4. evidence -----------------------------------------------------------
@@ -1571,13 +1571,16 @@ def page_method(links, ctx):
     Dixon-Coles rho until the score matrix reproduces the quoted 1X2 and totals.
     Every market nobody quotes — BTTS, Over 1.5, team totals, handicaps — is then
     read off that same matrix, so the whole card is internally consistent.</li>
-    <li><strong>Fuse a model in, at 10%.</strong> Joint-MLE attack and defence with
-    time decay, rated on goals and shots on target. Measured: 0.90 beats both 0.75
-    and pure market, paired by match at p = 2.3e-07.</li>
-    <li><strong>Calibrate.</strong> Isotonic regression, one curve per line — over
-    2.5, home over 1.5, over 9.5 corners — fitted only on earlier matches. It
-    barely touches the market-anchored markets and does the most for corners,
-    which have the least anchor.</li>
+    <li><strong>Let a model speak where the price is silent.</strong> Attack and
+    defence for every team, rated on goals and shots on target, recent matches
+    counting most. Where the match result and the total are both quoted, the price
+    alone did better than any mix with the model, so the model stays out. Where
+    nobody quotes a total, the match result still follows the price, and the
+    model has half the say on how many goals to expect.</li>
+    <li><strong>Calibrate.</strong> One smooth curve per line — over 2.5, home over
+    1.5, over 9.5 corners — fitted only on earlier matches. It barely touches the
+    markets that lean on a price and does the most for corners, which lean on one
+    least.</li>
     <li><strong>Check, then cap.</strong> Every market is trusted only as far as its
     own out-of-sample record supports.</li>
   </ol>
@@ -1588,12 +1591,13 @@ def page_method(links, ctx):
   <ul>
     <li>No injuries, lineups, weather, motivation or fixture congestion. The model
     sees goals, shots on target and corners; the price sees everything else, which is
-    most of why the price carries 90% of the weight.</li>
+    most of why the price has the last word wherever there is one.</li>
     <li>Corners have no price of their own. The market reaches them only through
     how open it expects the match to be, and they are trusted only as high as
     their own record supports.</li>
-    <li>A team with no history in its division is carried almost entirely by the
-    price, and is flagged on the card.</li>
+    <li>A team with no history in its division is carried by the price, and is
+    flagged on the card: its corners, and its goals where no total is quoted, rest
+    on an average side's numbers.</li>
     <li>The card is priced on the line of the day it is built, a day or two
     before kick-off, and everything above was checked on closing prices, which
     know more. Calibrating on the earlier prices instead was tried and bought

@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 
 from confidence import config as cf_config, markets, predict
-from confidence.calibrate import Calibrators, Isotonic
+from confidence.calibrate import Beta, Calibrators
 from confidence.poisson import score_matrix
 from hub import components as c, ledger, pages
 
@@ -76,7 +76,7 @@ def test_a_pick_is_asked_again_on_the_closing_line():
 
 
 def test_the_close_goes_through_the_live_calibration():
-    calibrators = Calibrators({"tt": Isotonic([0.1, 0.9], [0.2, 0.8], n=5000)})
+    calibrators = Calibrators({"tt": Beta(0.8, 1.1, 0.1, n=5000)})
     close = ledger.closing_probs(_book([_pick("tt1.5_home_over")]), PREDICTIONS,
                                  calibrators, weight=0.9)
     raw = _at_the_close("tt1.5_home_over")

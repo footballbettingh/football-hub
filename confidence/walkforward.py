@@ -8,7 +8,9 @@ never received it.
 What lands in predictions.csv is parameters, not probabilities:
 
     lam_model  mu_model  rho_model     what the goals model believed
-    lam_market mu_market rho_market    what the closing line implies
+    lam_market mu_market rho_market    what the closing line implies (with the
+                                       model's help on the goals where no total
+                                       was quoted; see `implied.market_lambdas`)
     corner_lam corner_mu              the same estimator run on corners
     q_home q_draw q_away q_over       de-vigged closing probabilities
 
@@ -22,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .implied import devig, implied_lambdas
+from .implied import devig, market_lambdas
 from .poisson import BlendedGoalsModel, PoissonModel
 from .predict import CORNER_MAX
 
@@ -163,9 +165,8 @@ def _price_match(row, model, corners, devig_method, n_train):
         q_home = q_draw = q_away = np.nan
     else:
         q_home, q_draw, q_away = (float(x) for x in q_1x2)
-        lam_market, mu_market, rho_market, resid = implied_lambdas(
-            q_home, q_draw, q_away, q_over, rho=rho_model,
-            init=(lam_model, mu_model))
+        lam_market, mu_market, rho_market, resid = market_lambdas(
+            q_1x2, q_over, lam_model, mu_model, rho_model)
 
     corner_lam = corner_mu = np.nan
     if corners is not None:

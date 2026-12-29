@@ -446,8 +446,7 @@ def test_every_selection_carries_its_kickoff_and_when_its_price_was_bought():
 
 def _ties():
     """Three days of selections, most of them tied with another on every number
-    the ranking reads: isotonic calibration hands out equal probabilities as a
-    matter of course."""
+    the ranking reads, as two matches at the same prices are."""
     rows = []
     for day in ("2026-08-14", "2026-08-15", "2026-08-16"):
         for prob in (0.80, 0.66, 0.55, 0.45):

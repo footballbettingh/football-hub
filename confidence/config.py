@@ -58,10 +58,11 @@ HALF_LIFE_DAYS = 180
 # standard errors), still -0.06/+0.09 after twenty; one down from a higher
 # division on file went the other way, +0.08/-0.05 by mid-season.
 #
-# Measured, and left alone, because none of it reaches a probability. The
-# closing line carries 0.9 of the goals forecast and already knows who came
-# up: the fused lambdas miss a promoted side's conceding by 0.07 in its first
-# five matches and nothing measurable after. Scaling those, per origin, by
+# Measured, and left alone, because next to none of it reaches a probability.
+# The price already knows who came up, and carries the goals forecast: with
+# 0.9 of it, as it had when this was measured, the fused lambdas missed a
+# promoted side's conceding by 0.07 in its first five matches and by nothing
+# measurable after. Scaling those, per origin, by
 # factors fitted on the very matches scored — a ceiling no honest version
 # reaches — moved the Brier of their goals selections from 0.17588 to 0.17551,
 # on 4.5% of matches: -0.000017 over the card, half the gain the early prices
@@ -93,20 +94,41 @@ RIDGE = 0.05
 # 9.695 corners a match against 9.799 played.
 CORNER_SHRINK = 0.55
 
-# Weight on the market-implied score matrix when fusing it with the model's.
-# 1.0 = trust the closing line completely. Measured, not guessed: see
-# `python fb.py sweep`, and the table in the README.
+# Weight on the market-implied lambdas when fusing them with the model's.
+# 1.0 = believe the price completely, wherever there is one to believe.
+# Measured, not guessed: see `python fb.py sweep`.
+#
+# It was 0.9, on a sweep that pooled every league — and so mixed two questions.
+# Where 1X2 and totals are both quoted, the price alone wins: over 29,142
+# matches out of sample, Brier 0.18383 against 0.18388 with a tenth of the
+# model in it (5.7 standard errors). The tenth earned its place only in the
+# leagues whose history has no totals price, and there it was far too little;
+# they have their own weight now, below.
 #
 # The card is priced a day or two before kick-off, on prices that know less
 # than the closing line, and a less informed price might deserve less weight.
-# Measured on the early (Friday-afternoon) prices football-data keeps beside the
-# closing ones, 35,163 matches out of sample: 0.9 still wins — Brier 0.18462
-# against 0.18470 at 0.75 and 0.18486 at 0.6. Calibrating on those early
-# prices instead of the closing ones bought nothing either (0.18462 against
-# 0.18459): the two lean the same way and differ only in how much they know,
-# which no calibration can add. What the early price costs — 0.18398 on the
-# closing line against 0.18459 — is bought back by buying it later, not here.
-MARKET_WEIGHT = 0.9
+# It does not: on the early (Friday-afternoon) prices football-data keeps
+# beside the closing ones, same matches, 1.0 still beats 0.9 (3.4 standard
+# errors) and 0.8 is worse than either. Calibrating on those early prices
+# instead of the closing ones bought nothing either: the two lean the same way
+# and differ only in how much they know, which no calibration can add. What the
+# early price costs — 0.0006 of Brier — is bought back by buying it later.
+MARKET_WEIGHT = 1.0
+
+# Where nobody quotes a total, how much of the stand-in is read off the 1X2 —
+# 1.0 = all of it, 0.0 = the goals model alone. See `implied.market_lambdas`.
+#
+# With 1X2 only, the implied total comes from the draw price, and it comes out
+# badly: over 2.5 was off by 3 points in the average such league, by 7 in
+# Argentina and Norway. The goals model knows a league's scoring from its
+# results, so the two share it. The 1X2 itself is reproduced either way.
+#
+# It matters mostly for the history, where 17 of the leagues have no totals
+# price; live, the feed quotes one on about nine fixtures in ten. Chosen on
+# the matches before July 2025 and checked on those after: 0.5 is the best of
+# 0.2 to 0.7 on both sides of that date, and takes 0.0005 of Brier off those
+# leagues on each.
+UNQUOTED_TOTAL_WEIGHT = 0.5
 
 # De-vig method for turning prices into probabilities: "power" or "proportional".
 #

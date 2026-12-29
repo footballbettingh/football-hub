@@ -1,13 +1,13 @@
 """Calibration is the part that can flatter itself.
 
-An isotonic map fitted on the same rows it is scored on will look perfect and
+A curve fitted on the same rows it is scored on will look perfect and
 mean nothing, so the leakage tests here matter more than the accuracy ones.
 """
 
 import numpy as np
 import pytest
 
-from confidence.calibrate import Calibrators, Isotonic, calibration_scope, walk_forward
+from confidence.calibrate import Beta, Calibrators, Isotonic, calibration_scope, walk_forward
 from confidence.evaluate import expected_calibration_error
 
 
@@ -20,95 +20,100 @@ def miscalibrated(n=20000, seed=0, power=1.6):
     return stated, outcomes
 
 
-def test_isotonic_fixes_a_known_distortion():
+def test_the_curve_fixes_a_known_distortion():
     stated, outcomes = miscalibrated()
     before = expected_calibration_error(stated, outcomes)
-    calibrator = Isotonic.fit(stated, outcomes)
-    after = expected_calibration_error(calibrator(stated), outcomes)
+    after = expected_calibration_error(Beta.fit(stated, outcomes)(stated), outcomes)
     assert before > 0.03
     assert after < before / 3
 
 
-def test_isotonic_is_monotone():
+def test_the_curve_finds_the_distortion_it_was_given():
+    """Scored against the truth rather than the draws: a forecast too sure of
+    itself by a known amount comes back to within half a point everywhere."""
+    stated, outcomes = miscalibrated(n=60000, power=0.6)
+    grid = np.linspace(0.03, 0.97, 95)
+    truth = grid ** 0.6 / (grid ** 0.6 + (1 - grid) ** 0.6)
+    assert np.abs(Beta.fit(stated, outcomes)(grid) - truth).max() < 0.012
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_the_curve_never_reorders(seed):
     """Calibration may change the level; reordering the card would mean the
-    ranking users read is not the ranking that was validated."""
-    stated, outcomes = miscalibrated()
-    grid = np.linspace(0.01, 0.99, 200)
-    mapped = Isotonic.fit(stated, outcomes)(grid)
-    assert np.all(np.diff(mapped) >= -1e-12)
+    ranking users read is not the ranking that was validated. Not even where
+    the results themselves run backwards."""
+    rng = np.random.default_rng(seed)
+    stated = rng.uniform(0.2, 0.7, 4000)
+    truth = [stated, 1 - stated, np.full(4000, 0.5), 0.3 + (stated - 0.45) ** 2 * 6][seed]
+    curve = Beta.fit(stated, (rng.uniform(size=4000) < truth).astype(float))
+    assert curve.n == 4000 and not curve.is_identity
+    assert np.all(np.diff(curve(np.linspace(0, 1, 1001))) >= -1e-12)
 
 
-def test_isotonic_keeps_its_correction_past_the_last_knot():
-    """Past the fitted range the map is extrapolated, and that is where it
-    broke: the raw value was handed back whenever it was the larger one, so a
-    top knot that pulled the claim DOWN stopped pulling one step later.
-
-    These are the BTTS calibrator's own end knots from a real build — 0.709
-    fitted to 0.644 at the top, 0.291 to 0.357 at the bottom. A raw 70% read
-    as 64% and a raw 72% as 72%: the market that overstates itself most at
-    the top had its correction switched off for exactly its most extreme
-    claims, with a six-point step in between.
-    """
-    calibrator = Isotonic([0.2911, 0.5, 0.7089], [0.3565, 0.5, 0.6435], n=116450)
-    grid = np.linspace(0.0, 1.0, 1001)
-    mapped = calibrator(grid)
-    assert np.all(np.diff(mapped) >= -1e-12)
-    assert np.abs(np.diff(mapped)).max() < 0.005
-    assert calibrator([0.72])[0] < 0.66
-    assert calibrator([0.28])[0] > 0.34
+@pytest.mark.parametrize("outcome", [0.0, 1.0])
+def test_the_curve_survives_a_line_that_always_goes_one_way(outcome):
+    stated = np.random.default_rng(0).uniform(0.3, 0.9, 3000)
+    mapped = Beta.fit(stated, np.full(3000, outcome))(np.linspace(0, 1, 101))
+    assert np.isfinite(mapped).all() and np.all(np.diff(mapped) >= -1e-12)
+    assert 0 < mapped.min() and mapped.max() < 1
 
 
-def test_isotonic_never_extrapolates_a_claim_outward():
-    """Where the end knot pushed the claim out, past it there is no evidence
-    for pushing further. The 1X2 calibrator's real end knots: 0.848 up to
-    0.872 at the top, 0.047 down to 0.028 at the bottom. Beyond them a claim
-    holds the knot's level until the raw value passes it, and no further."""
-    calibrator = Isotonic([0.0466, 0.5, 0.8484], [0.0283, 0.5, 0.8721], n=174675)
-    assert calibrator([0.86, 0.95]) == pytest.approx([0.8721, 0.95])
-    assert calibrator([0.04, 0.02]) == pytest.approx([0.0283, 0.02])
-    grid = np.linspace(0.0, 1.0, 1001)
-    assert np.all(np.diff(calibrator(grid)) >= -1e-12)
+def test_the_curve_stays_the_identity_on_thin_data():
+    curve = Beta.fit([0.4, 0.6, 0.8], [0, 1, 1])
+    assert curve.is_identity
+    assert curve([0.4, 0.9]) == pytest.approx([0.4, 0.9])
 
 
-def test_isotonic_extrapolation_is_continuous_and_bounded():
-    """No step at either end knot, and nothing past 0 or 1."""
-    stated, outcomes = miscalibrated(power=0.6)       # overconfident, like BTTS
-    calibrator = Isotonic.fit(np.clip(stated, 0.25, 0.75), outcomes)
-    for knot, fitted in ((calibrator.x[0], calibrator.y[0]),
-                         (calibrator.x[-1], calibrator.y[-1])):
-        either_side = calibrator([knot - 1e-6, knot + 1e-6])
-        assert either_side == pytest.approx([fitted, fitted], abs=1e-4)
-    ends = calibrator([0.0, 1.0])
-    assert 0.0 < ends[0] < 0.01 and 0.99 < ends[1] < 1.0
-
-
-def test_isotonic_stays_the_identity_on_thin_data():
-    calibrator = Isotonic.fit([0.4, 0.6, 0.8], [0, 1, 1])
-    assert calibrator.is_identity
-    assert calibrator([0.4, 0.9]) == pytest.approx([0.4, 0.9])
-
-
-def test_isotonic_leaves_a_well_calibrated_forecast_alone():
-    """Fitting a forecast that needs no fixing should barely move it.
-
-    Barely, not exactly: a bin of a few hundred matches has a standard error
-    of a couple of points, so the fit adds ~1pp of noise at this sample size
-    and ~0.5pp at the size the real market groups reach. That is the price of
-    being able to correct a real distortion, and it is measured in the SHRINK
-    note in calibrate.py rather than assumed away.
-    """
+def test_the_curve_leaves_a_well_calibrated_forecast_alone():
+    """Fitting a forecast that needs no fixing should barely move it: half a
+    point on average here. The staircase it replaced moved it by twice that."""
     rng = np.random.default_rng(1)
     stated = rng.uniform(0.05, 0.95, 40000)
     outcomes = (rng.uniform(size=40000) < stated).astype(float)
-    mapped = Isotonic.fit(stated, outcomes)(stated)
-    assert np.abs(mapped - stated).mean() < 0.015
+    assert np.abs(Beta.fit(stated, outcomes)(stated) - stated).mean() < 0.005
 
 
-def test_isotonic_survives_a_round_trip():
+def test_the_curve_survives_a_round_trip():
     stated, outcomes = miscalibrated()
-    calibrator = Isotonic.fit(stated, outcomes)
-    restored = Isotonic.from_dict(calibrator.to_dict())
-    assert restored(stated) == pytest.approx(calibrator(stated), abs=1e-5)
+    curve = Beta.fit(stated, outcomes)
+    assert Beta.from_dict(curve.to_dict())(stated) == pytest.approx(curve(stated), abs=1e-5)
+
+
+# -- curves from a file written before ----------------------------------------
+
+def test_an_old_curve_keeps_its_correction_past_the_last_knot():
+    """Past the fitted range the map is extrapolated, and that is where it
+    broke: the raw value was handed back whenever it was the larger one, so a
+    top knot that pulled the claim DOWN stopped pulling one step later. These
+    are the BTTS curve's own end knots from a real build."""
+    curve = Isotonic([0.2911, 0.5, 0.7089], [0.3565, 0.5, 0.6435], n=116450)
+    mapped = curve(np.linspace(0.0, 1.0, 1001))
+    assert np.all(np.diff(mapped) >= -1e-12)
+    assert np.abs(np.diff(mapped)).max() < 0.005
+    assert curve([0.72])[0] < 0.66
+    assert curve([0.28])[0] > 0.34
+
+
+def test_an_old_curve_never_extrapolates_a_claim_outward():
+    """Where the end knot pushed the claim out, past it there is no evidence
+    for pushing further. The 1X2 curve's real end knots: beyond them a claim
+    holds the knot's level until the raw value passes it, and no further."""
+    curve = Isotonic([0.0466, 0.5, 0.8484], [0.0283, 0.5, 0.8721], n=174675)
+    assert curve([0.86, 0.95]) == pytest.approx([0.8721, 0.95])
+    assert curve([0.04, 0.02]) == pytest.approx([0.0283, 0.02])
+    assert np.all(np.diff(curve(np.linspace(0.0, 1.0, 1001))) >= -1e-12)
+
+
+def test_a_file_can_hold_old_curves_and_new_ones(tmp_path):
+    """The cached data folder holds a file of isotonic curves until the next
+    `fb.py calibrate`; the card has to go on pricing with it until then."""
+    old, new = Isotonic([0.2, 0.8], [0.3, 0.7], n=5000), Beta(0.8, 1.2, -0.1, n=6000)
+    path = tmp_path / "calibration.json"
+    Calibrators({"ou2.5": old, "btts": new}, {"weight": 0.9}).save(path)
+    read = Calibrators.load(path)
+    assert read.meta == {"weight": 0.9} and read.by_scope["btts"].n == 6000
+    assert read.calibrate("ou2.5_over", [0.5, 0.75]) == pytest.approx(old([0.5, 0.75]))
+    assert read.calibrate("btts_no", [0.4]) == pytest.approx(1 - new([0.6]))
 
 
 def _fake_arrays(n=6000, seed=3):
