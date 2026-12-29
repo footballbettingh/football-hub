@@ -203,6 +203,21 @@ def test_a_clean_run_exits_zero(run):
     assert run() == 0
 
 
+@pytest.mark.parametrize("stage, failure, complete", [
+    (None, None, "true"),
+    ("fetch_odds_paced", requests.ConnectionError("down"), "false"),   # try later
+    ("recalibrate", KeyError("lam_model"), "true"),                    # it would fail again
+])
+def test_a_run_tells_the_workflow_whether_the_day_is_done(
+        run, monkeypatch, tmp_path, stage, failure, complete):
+    """The first slot to finish the day turns the rest away, so a run that a
+    provider let down must not count as having finished it."""
+    out = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    run(stage, failure)
+    assert out.read_text(encoding="utf-8") == f"complete={complete}\n"
+
+
 def test_a_run_measures_the_ledger_against_the_close(run, monkeypatch):
     measured = []
     monkeypatch.setattr(ledger, "write_closing", lambda: measured.append(True))

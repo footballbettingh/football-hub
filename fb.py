@@ -341,6 +341,15 @@ def _annotate(level, message):
         print(f"::{level}::{' '.join(str(message).split())}")
 
 
+def _output(name, value):
+    """A result the workflow's later jobs can read. Nothing locally."""
+    import os
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a", encoding="utf-8") as out:
+            out.write(f"{name}={value}\n")
+
+
 def _step(label, fn, required=False, skipped=None, broken=None):
     """One stage of an unattended run: timed, and survivable unless required.
 
@@ -533,6 +542,10 @@ def cmd_run(args):
     if broken:
         tail += f", {len(broken)} FAILED ON A BUG: {'; '.join(broken)}"
     print(f"\n=== done in {minutes:.1f} min{tail} ===")
+    # Whether the day is finished with. A stage a provider let down is worth
+    # another try from a later slot; one that failed on a bug would only fail
+    # on it again, and turn the run red once more each time.
+    _output("complete", "false" if skipped else "true")
     return 1 if broken else 0
 
 

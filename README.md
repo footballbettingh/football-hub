@@ -544,13 +544,15 @@ apart — the only difference is that one serves `/card` and the other
 `card.html`.
 
 `.github/workflows/daily.yml` runs that, and everything before it, on GitHub
-Actions at **08:17 UTC** daily — the same `fb.py run` a laptop would call — then
-publishes `site/` to GitHub Pages. Nothing of yours has to be switched on. The
-odd minute is on purpose: GitHub starts scheduled runs late when it is busy,
-and the top of the hour is when it is busiest — at 09:00 the run was starting
-five hours late (see the comment in the workflow).
+Actions once a day, some time after **06:00 UTC** — the same `fb.py run` a
+laptop would call — then publishes `site/` to GitHub Pages. Nothing of yours has
+to be switched on. It is scheduled eight times rather than once, because GitHub
+starts scheduled runs hours late: the single slot it used to have was starting
+eleven hours late on average by December 2026. The first to start after six does
+the day's work, and the `gate` job turns the others away in a few seconds. If a
+provider was down and a stage was skipped, the next slot tries again.
 
-Three things about it are worth knowing, because each one is a way the cycle
+A few things about it are worth knowing, because each one is a way the cycle
 could quietly stop being true:
 
 **The cache is what keeps the card whole.** `data/` is restored from the
@@ -589,8 +591,8 @@ stage and the run exits 0. Any other failure prints its traceback and makes
 the site published from what is on hand, and only then does the `verdict` job
 fail the workflow.
 
-**The clock drifts.** GitHub cron is UTC only, so 09:00 UTC is noon in Sofia
-under summer time and 11:00 once the clocks go back.
+**The clock drifts.** GitHub cron is UTC only, so 06:00 UTC is nine in the
+morning in Sofia under summer time and eight once the clocks go back.
 
 ### Setting it up
 
