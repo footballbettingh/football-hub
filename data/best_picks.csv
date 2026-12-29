@@ -362,3 +362,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2027-01-01,safe,2026-12-29T16:42:41+00:00,EL1,League One,barnsley,notts county,Barnsley v Notts County,tt0.5_home_over,tt,Home team over 0.5 goals,0.76887,1.30061,,0.77351,34386,,,,pending,,,
 2027-01-01,main,2026-12-29T16:42:41+00:00,ELC,Championship,bristol city,west ham,Bristol City v West Ham United,tt0.5_home_over,tt,Home team over 0.5 goals,0.62329,1.60439,,0.65470,68196,,,,pending,,,
 2027-01-01,value,2026-12-29T16:42:41+00:00,EL1,League One,wycombe,leicester,Wycombe Wanderers v Leicester City,corners10.5_under,corners,Under 10.5 corners,0.49872,2.00513,,0.47146,24859,,,,pending,,,
+2027-01-02,safe,2026-12-29T21:57:29+00:00,SD,Segunda División,girona,sabadell,Girona FC v Sabadell FC,ou3.5_under,ou,Under 3.5 goals,0.76474,1.30764,,0.77275,28612,,,,pending,,,
+2027-01-02,main,2026-12-29T21:57:29+00:00,SA,Serie A,roma,frosinone,AS Roma v Frosinone,ou4.5_under,ou,Under 4.5 goals,0.62343,1.60402,,0.65402,37340,,,,pending,,,
+2027-01-02,value,2026-12-29T21:57:29+00:00,PL,Premier League,nottingham forest,fulham,Nottingham Forest v Fulham,1x2_home,1x2,Home win,0.49639,2.01455,1.99000,0.47804,7788,,,,pending,,,
