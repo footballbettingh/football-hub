@@ -6,17 +6,20 @@ name: Daily refresh
 
 on:
   schedule:
-    # 08:17 UTC = 11:17 in Sofia while summer time is in force, 10:17 after the
-    # clocks go back. GitHub cron only speaks UTC, so the local hour drifts by
-    # one in winter; change this to "17 9 * * *" if that matters.
+    # Eight tries a day, of which one does the work: the `gate` job lets the
+    # first to start after 06:00 UTC through and turns the rest away.
     #
-    # Not on the hour, and not at noon. GitHub starts a scheduled run when it
-    # gets round to it, and is slowest at the top of the hour when everyone's
-    # cron fires: at "0 9" the runs started within half an hour until 20
-    # September 2026, then four and a half to six and a half hours late every
-    # day after. An odd minute stays out of that queue, and an hour's start
-    # before noon leaves room for the delay that remains.
-    - cron: "17 8 * * *"
+    # GitHub starts a scheduled run when it gets round to it, and one slot a
+    # day left the whole site to how late that was. The 08:17 slot started 6.3
+    # hours late on average in October 2026, 8.9 in November and 11 in
+    # December, 21 at worst, and one day never. An odd minute did not help.
+    # Replaying those delays, these slots start the day's run at about 07:30
+    # UTC in the middle case and before 11:00 on nine days in ten.
+    #
+    # They run from the evening before to the morning: late slots are what
+    # arrives in the morning while the delays last, and the 06:37 and 08:37
+    # ones are there for the day they stop.
+    - cron: "37 0,2,4,6,8,18,20,22 * * *"
   workflow_dispatch:          # the Run workflow button
     inputs:
       args:
@@ -43,13 +46,76 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Whether this run has anything to do. A push and the Run workflow button
+  # always have; a scheduled one only if it is past 06:00 UTC and no run has
+  # finished the day yet. The marker is an entry in the Actions cache named for
+  # the date and for the code, so a slot after a merge still runs if the merge's
+  # own run was cancelled or failed.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.decide.outputs.go }}
+      marker: ${{ steps.decide.outputs.marker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Name the day
+        id: day
+        env:
+          CODE: ${{ hashFiles('**/*.py', 'requirements*.txt', '.github/workflows/daily.yml') }}
+        run: |
+          echo "marker=hub-done-$(date -u +%F)-${CODE:0:16}" >> "$GITHUB_OUTPUT"
+          # Before six is still the night: a run then would send the pick to
+          # phones at an hour nobody asked for, on results not yet published.
+          if [ "$(date -u +%-H)" -ge 6 ]; then
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Look for the day's marker
+        id: done
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .day-done
+          key: ${{ steps.day.outputs.marker }}
+          lookup-only: true
+
+      - name: Decide
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          OPEN: ${{ steps.day.outputs.open }}
+          DONE: ${{ steps.done.outputs.cache-hit }}
+          MARKER: ${{ steps.day.outputs.marker }}
+        run: |
+          go=true
+          if [ "$EVENT" = "schedule" ]; then
+            if [ "$OPEN" != "true" ]; then
+              go=false; echo "Before 06:00 UTC: left for a later slot."
+            elif [ "$DONE" = "true" ]; then
+              go=false; echo "Today's run is already done."
+            fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          # A run in the night does not count as the day's.
+          if [ "$OPEN" = "true" ]; then
+            echo "marker=$MARKER" >> "$GITHUB_OUTPUT"
+          fi
+
   refresh:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
       contents: write         # the ledger is committed back after each run
     outputs:
       run: ${{ steps.run.outcome }}
+      complete: ${{ steps.run.outputs.complete }}
     # The API keys are not here: a job-level variable is in every step's
     # environment, pip's and the tests' included. They are given to the one
     # step that spends them.
@@ -181,6 +247,23 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+
+  # Written only once the site is out and no stage was skipped for a provider's
+  # sake, so a morning on which Telegram or a feed was down is tried again by
+  # the next slot. That costs no credits twice: a price is not bought again
+  # within twelve hours, nor a pick sent again while it is the same one.
+  done:
+    needs: [gate, refresh, deploy]
+    if: needs.refresh.outputs.complete == 'true' && needs.gate.outputs.marker != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: date -u > .day-done
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .day-done
+          key: ${{ needs.gate.outputs.marker }}
 
   # Last, so that a bug in one stage still leaves the ledger committed and the
   # site published — and still turns the run red, which is the part somebody
