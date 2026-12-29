@@ -17,9 +17,9 @@ fitting (lambda_home, lambda_away, rho) to reproduce the prices you *do* have
 recovers a market-quality view of every market you don't. Two 1X2 prices pin
 two lambdas exactly; adding the totals price pins rho as well.
 
-That is the trick this project runs on. The sibling project established that
-the closing line out-forecasts the model on every division it tested; this
-lets the closing line answer questions it was never asked.
+That is the trick this project runs on. `valuebets` established that the closing
+line out-forecasts the model on every division it tested; this lets the closing
+line answer questions it was never asked.
 """
 
 import numpy as np
@@ -79,6 +79,65 @@ def devig(prices, method="power"):
         return out / out.sum()
 
     raise ValueError(f"unknown de-vig method {method!r}; known: {DEVIG_METHODS}")
+
+
+# Where the prices sit in a row: a finished match in the history and a fixture
+# in the feed name them alike.
+_1X2_CONS = ("home_odds_cons", "draw_odds_cons", "away_odds_cons")
+_1X2_BEST = ("home_odds", "draw_odds", "away_odds")
+_OU_CONS = ("over25_odds_cons", "under25_odds_cons")
+_OU_BEST = ("over25_odds", "under25_odds")
+
+
+def _prices(row, columns):
+    """The prices if all of them are present and sane, else None.
+
+    A partial market cannot be de-vigged — normalising over two of three
+    outcomes produces confident nonsense rather than a missing value.
+    """
+    out = []
+    for column in columns:
+        value = getattr(row, column, None)
+        if value is None or value != value or float(value) <= 1.0:
+            return None
+        out.append(float(value))
+    return out
+
+
+def market_view(row, method):
+    """De-vigged (1X2, over 2.5) for one match, None for what is not quoted.
+
+    Read here for the walk-forward and for the card alike, so a fixture is
+    priced by the procedure the history validated.
+
+    Consensus (average) prices are what gets de-vigged; best prices stand in
+    where there is no consensus, and are otherwise kept for the payout side of
+    the arithmetic. The overround was measured at ~0.998 on best prices against
+    ~1.065 on the average — shopping the top price already strips the margin,
+    so de-vigging one does nothing while looking like it did something.
+
+    The total matters as much as the 1X2. With the 1X2 alone the implied fit
+    has two prices for two lambdas and nothing left for rho; the total frees
+    it to absorb the low-scoring, draw-heavy structure that independent
+    Poissons get wrong. Priced both ways over 9,000 matches, leaving it out
+    costs 0.0045 Brier on BTTS, 0.0023 on the goal totals and 0.0014 on team
+    totals, the markets most of the slate is picked from. The feed carries it
+    on about nine fixtures in ten, in the same call that already paid for the
+    1X2.
+
+    One difference is left between the two. The extra countries — Argentina,
+    Brazil, the MLS, Japan and the rest — have 1X2 only in their history, so
+    their fixtures are priced with a total their walk-forward never saw.
+    Wherever it could be tested the price made every derived market better or
+    left it alone, so it is the right direction to differ in. A match without a
+    total gets a stand-in, on both sides (`market_lambdas`).
+    """
+    prices = _prices(row, _1X2_CONS) or _prices(row, _1X2_BEST)
+    if prices is None:
+        return None, None
+    totals = _prices(row, _OU_CONS) or _prices(row, _OU_BEST)
+    q_over = float(devig(totals, method)[0]) if totals else None
+    return devig(prices, method), q_over
 
 
 def _outcome_probs(lam, mu, rho, max_goals):

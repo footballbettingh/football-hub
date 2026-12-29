@@ -1,11 +1,12 @@
 """Loading the two datasets this project consumes.
 
-`history.csv`   38,749 played matches, 22 divisions, 2021-22 to 2025-26, each
-                with closing 1X2 and Over/Under 2.5 prices (best and consensus)
-                plus shots, shots on target and corners.
+`history.csv`   some 66,000 played matches from 2021-22 on, each with closing
+                1X2 prices (best and consensus). The 22 divisions of the main
+                source have Over/Under 2.5 prices, shots, shots on target and
+                corners as well; the extra countries do not.
 `odds_*.csv`    upcoming fixtures with consensus 1X2 prices, no result yet.
 
-Both come from the sibling project and are read, never written.
+Both are fetched by `valuebets` and are read here, never written.
 """
 
 from pathlib import Path

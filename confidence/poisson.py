@@ -1,7 +1,7 @@
 """Poisson attack/defence model with a Dixon-Coles low-score correction.
 
-Adapted from the sibling project's `valuebets/model.py`, with three changes
-that this project needs and that one didn't:
+Adapted from `valuebets/model.py`, with three changes that this half needs and
+that one did not:
 
 1. **Unknown teams are league-average, not an error.** A promoted side has no
    history in its new division. The value-betting project skipped those
@@ -298,8 +298,8 @@ class BlendedGoalsModel:
 
     Rating teams on shots beats rating them on goals: teams take ~4.7 shots on
     target for every ~1.5 goals, so it is a far larger sample of the same
-    attacking process. The sibling project measured the blend at Brier 0.6044
-    vs 0.6066 for goals alone, paired p = 1.6e-07.
+    attacking process. `valuebets` measured the blend at Brier 0.6044 vs 0.6066
+    for goals alone, paired p = 1.6e-07.
 
     Blending the *series* before fitting is wrong and measurably so — the
     Poisson likelihood is not scale-invariant, so squashing shots into

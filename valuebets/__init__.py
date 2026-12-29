@@ -1,4 +1,4 @@
-"""Value Bets — a Poisson model, an honest backtest, and a static site.
+"""Value betting: a Poisson model and an honest backtest of betting on it.
 
 Layered so each piece can be tested without the one above it:
 
@@ -7,9 +7,8 @@ Layered so each piece can be tested without the one above it:
     sources.*       one module per external data provider
     backtest        walk-forward simulation over matches + odds
     insights        derived findings (calibration, edge decay, best pick)
-    site.*          static multi-page HTML build
 
-Nothing below `sources` touches the network; nothing below `site` renders HTML.
+Only `sources` touches the network. The pages that show the result are in `hub`.
 """
 
 __version__ = "0.3.0"
