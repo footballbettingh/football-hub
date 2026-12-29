@@ -1,0 +1,6 @@
+# What the audit job in tests.yml runs, kept apart from the project's own
+# packages: it brings some twenty more, and none of them belongs in the
+# environment that holds the API keys. Redone like requirements.in.
+--only-binary :all:
+
+pip-audit==2.10.1

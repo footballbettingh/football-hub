@@ -1,0 +1,23 @@
+# What the site and the daily run need, pinned to the versions the test suite
+# passes on. With open ranges the daily run installed whatever was newest that
+# morning — pandas 3 included, the first time it was released — and a change
+# nobody made could break the card.
+#
+# This is the list to edit. requirements.txt is worked out from it, with every
+# package these bring along and the checksum of every file; the command is at
+# the top of that file. Dependabot (.github/dependabot.yml) proposes each bump
+# as a pull request with both files redone, and the tests decide it.
+#
+# Python 3.14, locally and in CI. numpy 2.2 and scipy 1.15 had no build for it,
+# so they and pandas moved together: on the real data the whole chain comes
+# out the same under these as under the old three, bar one backtest sum in
+# the twelfth digit.
+
+# Ready-built packages only: building one from source would run its own code.
+--only-binary :all:
+
+numpy==2.5.4
+pandas==3.1.0
+scipy==1.18.1
+requests==2.34.2
+python-dotenv==1.2.4

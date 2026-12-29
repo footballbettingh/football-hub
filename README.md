@@ -793,7 +793,8 @@ python -m ruff check .
 python -m mypy
 ```
 
-The three together are what a pull request has to pass. `ruff` and `mypy`
+The three together are what a pull request has to pass, with the `audit` job
+below. `ruff` and `mypy`
 take their settings from `pyproject.toml`, and why each rule is in or out is
 written there. `pre-commit install` runs the two checks on every commit, with
 the versions the requirements pin rather than hook repositories fetched from
@@ -803,6 +804,22 @@ The versions in both requirements files are pinned to the ones the suite
 passes on, and the workflow's actions to commits; Dependabot proposes every
 bump as a pull request, so nothing changes under the daily run that the tests
 have not seen.
+
+The packages are pinned to the checksums of their files as well, the ones that
+come along with another included, and `pip` refuses a file that does not match.
+So the lists to edit are `requirements.in` and `requirements-dev.in`, and the
+`.txt` files are worked out from them:
+
+```bash
+pip install uv
+uv pip compile --universal --python-version 3.14 --generate-hashes --emit-build-options --output-file requirements.txt requirements.in
+uv pip compile --universal --python-version 3.14 --generate-hashes --emit-build-options --output-file requirements-dev.txt requirements-dev.in
+```
+
+Add `--upgrade` to bring the packages that nobody names up to date too:
+Dependabot bumps those only when one of them has a known vulnerability. A pull
+request is also held against the public list of vulnerabilities, by the
+`audit` job.
 
 Five hundred tests, aimed at the quiet failures: a fixture that has already been played
 still being offered, a static export whose links point at server routes and 404
