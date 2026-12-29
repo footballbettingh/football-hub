@@ -738,31 +738,89 @@ def _singles(count):
          "pnl": None} for n in range(count)]).reindex(columns=ledger.COLUMNS)
 
 
-def test_a_short_table_has_no_pager():
-    html = c.table(["a"], [["1"], ["2"]], per_page=2)
-    assert "pager" not in html and "data-page" not in html
+def _page_data(html):
+    """What a page hands its scripts, with each packed block's rows as dicts:
+    the way charts.js reads it."""
+    data = json.loads(re.search(r'id="page-data">(.*?)</script>', html, re.S)[1])
+    for block in data.values():
+        if isinstance(block, dict) and "columns" in block:
+            block["rows"] = [
+                {name: block["tables"][name][value] if name in block["tables"]
+                 else bool(value) if name in block["flags"] else value
+                 for name, value in zip(block["columns"], row)} for row in block["rows"]]
+    return data
+
+
+def test_a_table_that_fits_on_one_page_keeps_its_pager_hidden():
+    """There, because the next choice in the picker may need it."""
+    html = c.paged_table(["a"], [["1"], ["2"]], total=2, per_page=2)
+    assert 'data-collapse hidden>' in html
 
 
 def test_a_long_table_opens_on_its_first_page():
-    html = c.table(["a"], [[str(n)] for n in range(5)], per_page=2)
+    html = c.paged_table(["a"], [["0"], ["1"]], total=5, per_page=2)
 
-    assert html.count('data-page="0">') == 2               # showing
-    assert html.count('data-page="1" hidden>') == 2
-    assert html.count('data-page="2" hidden>') == 1        # the remainder
+    assert '<div class="paged" data-per-page="2">' in html
+    assert html.count("<tr><td") == 2
     assert '<button type="button" data-page="0" aria-current="page">1</button>' in html
     assert '<button type="button" data-page="2">3</button>' in html
+    assert 'data-page="3"' not in html
     assert 'data-step="-1" aria-label="Previous page" disabled' in html
-    assert "data-collapse" in html          # numbered, so it may fold
+    assert "data-collapse>" in html         # numbered, so it may fold, and shown
 
 
-def test_history_pages_the_singles_fifty_at_a_time():
-    html = pages.render("history", c.Links("server"),
-                        dict(EMPTY, ledger=_singles(pages.PICKS_PER_PAGE + 1)))
+def test_history_puts_only_the_newest_fifty_singles_in_the_file():
+    """All of them were, twice over, and the page grew by the day."""
+    count = pages.PICKS_PER_PAGE + 1
+    html = pages.render("history", c.Links("server"), dict(EMPTY, ledger=_singles(count)))
 
     assert 'aria-label="Pages of single picks"' in html
-    # Newest first, so it is the oldest pick that is pushed onto page two.
-    assert '<tr data-page="1" hidden><td class="s-meta">2026-01-01</td>' in html
-    assert html.count('<tr data-page="0">') == pages.PICKS_PER_PAGE
+    table = html[html.index('id="pick-book"'):html.index("</table>",
+                                                         html.index('id="pick-book"'))]
+    assert table.count("<tr><td") == pages.PICKS_PER_PAGE
+    # Newest first, so it is the oldest pick that waits for page two — in the
+    # page data, where the pager finds it.
+    assert "2026-01-01" not in table
+    picks = _page_data(html)["picks"]["rows"]
+    assert len(picks) == count
+    assert picks[-1] == {"day": "2026-01-01", "band": "main", "league": "Premier League",
+                         "match": "home0 v away0", "selection": "Over 2.5 goals",
+                         "prob": 60.0, "fair": 1.67, "score": None, "outcome": "pending"}
+    # And a reader without scripts is told that what is there is not all.
+    assert "These are the latest 50 of 51 picks." in html
+
+
+def test_the_scripts_ask_the_page_data_for_nothing_it_does_not_hold(tmp_path):
+    """hub.js and charts.js read the rows by name. A name on one side only is
+    a cell that says "undefined"."""
+    from pathlib import Path
+    static = Path(pages.__file__).parent / "static"
+    hub_js = (static / "hub.js").read_text(encoding="utf-8")
+    charts_js = (static / "charts.js").read_text(encoding="utf-8")
+
+    def names(script, start, variable):
+        body = script[script.index(start):]
+        return set(re.findall(rf"\b{variable}\.(\w+)", body[:body.index("\n  }\n")]))
+
+    html = pages.render("history", c.Links("server"), dict(
+        EMPTY, ledger=_singles(3).assign(outcome=["won", "lost", "won"]),
+        accas=_book(tmp_path, ("2026-09-10", 4))))
+    data = _page_data(html)
+    assert names(hub_js, "function pickCells(row)", "row") == set(data["picks"]["columns"])
+    assert names(hub_js, "function slipCells(row)", "row") == (
+        set(data["slips"]["columns"]) - {"size"})
+    assert names(hub_js, "function slipCells(row)", "leg") == set(data["legs"]["columns"])
+    assert names(charts_js, "function drawRecord()", "p") <= set(data["record"]["columns"])
+    assert set(data["labels"]) == {"band", "outcome"}
+
+
+def test_figures_are_rounded_once_for_both_the_page_and_the_scripts():
+    """62.25 is a tie that Python and a browser settle differently."""
+    assert pages._rounded(62.25, 1) == 62.2
+    assert pages._rounded(float("nan"), 1) is None and pages._rounded(None, 1) is None
+    assert pages._figure(62.2, 1, "%") == "62.2%" and pages._figure(None, 1, "%") == "–"
+    # `round` to no digits leaves an int in Python and a float in JSON.
+    assert pages._figure(pages._rounded(83.1, 0), 0, "%") == "83%"
 
 
 def test_history_filters_the_singles_by_price_band():
@@ -774,32 +832,18 @@ def test_history_filters_the_singles_by_price_band():
     assert ('<option value="all" selected>All bands</option>'
             '<option value="main">Best</option><option value="safe">Safe</option>'
             '<option value="value">Longer</option>') in html
-    # Every band is on the page, so the static export needs no server; all of
-    # them together is the one left showing.
-    assert '<div class="pick-book" data-band="all">' in html
-    assert '<div class="pick-book" data-band="main" hidden>' in html
-    books = re.findall(r'<div class="pick-book" data-band="(\w+)"[^>]*>(.*?)</table>',
-                       html, flags=re.S)
-    counts = {band: body.count("<tr><td") for band, body in books}
-    assert counts == {"all": 4, "main": 2, "safe": 1, "value": 1}
-
-
-def test_a_band_pages_its_own_picks():
-    frame = _singles(pages.PICKS_PER_PAGE + 2)
-    frame["band"] = ["safe"] + ["main"] * (len(frame) - 1)
-    html = pages.render("history", c.Links("server"), dict(EMPTY, ledger=frame))
-
-    assert 'aria-label="Pages of single picks"' in html
-    assert 'aria-label="Pages of best picks"' in html
-    # One pick fits on one page, so it gets no pager of its own.
-    assert 'aria-label="Pages of safe picks"' not in html
+    # One table with all of them, and each pick's band in the page data for the
+    # picker to filter on.
+    assert html.count('id="pick-book"') == 1
+    assert [row["band"] for row in _page_data(html)["picks"]["rows"]] == [
+        "main", "value", "main", "safe"]
 
 
 def test_history_has_no_band_picker_while_only_one_band_is_recorded():
     html = pages.render("history", c.Links("server"), dict(EMPTY, ledger=_singles(3)))
 
     assert 'id="pick-book-band"' not in html
-    assert html.count('class="pick-book"') == 1
+    assert html.count('id="pick-book"') == 1
 
 
 def test_a_stacked_table_marks_each_cell_for_the_phone_layout():
@@ -864,14 +908,26 @@ def test_every_page_has_a_menu_button_that_starts_closed():
     assert 'id="theme"' in html.split('id="site-menu"')[1]
 
 
-def test_the_accumulator_book_pages_thirty_slips_at_a_time(tmp_path):
+def test_the_accumulator_book_puts_thirty_slips_in_the_file(tmp_path):
     days = [str(pd.Timestamp("2026-01-01") + pd.Timedelta(days=n))[:10]
             for n in range(pages.SLIPS_PER_PAGE + 1)]
-    html = pages._acca_history_section(_book(tmp_path, *[(day, 4) for day in days]))
+    frame = _book(tmp_path, *[(day, 4) for day in days])
+    html = pages._acca_history_section(frame)
 
-    assert 'aria-label="Pages of 4-leg slips"' in html
-    assert html.count('<tr data-page="0">') == pages.SLIPS_PER_PAGE
-    assert html.count('<tr data-page="1" hidden>') == 1
+    assert 'aria-label="Pages of slips"' in html
+    assert '<button type="button" data-page="1">2</button>' in html
+    assert html.count("<tr><td") == pages.SLIPS_PER_PAGE
+    assert "These are the latest 30 of 31 4-leg slips." in html
+
+
+def test_a_leg_on_several_slips_is_sent_once(tmp_path):
+    frame = _book(tmp_path, ("2026-09-10", 4), ("2026-09-10", 3))
+    payload = pages._slips_payload(pages._slip_rows(frame))
+
+    assert len(payload["slips"]["rows"]) == 2
+    assert len(payload["legs"]["rows"]) == 2           # `_slip` has two, both times
+    places = payload["slips"]["columns"].index("legs")
+    assert [row[places] for row in payload["slips"]["rows"]] == [[0, 1], [0, 1]]
 
 
 def test_fixtures_show_one_match_day_at_a_time():
@@ -904,7 +960,8 @@ def test_a_bet_with_no_result_says_so_rather_than_reading_as_pending():
     html = pages.render("history", c.Links("server"), dict(EMPTY, ledger=frame))
     assert "No result" in html
     assert "1 pick(s) settled with no result" in html
-    assert "Pending" not in html
+    # Up to the page data, which carries the name of every outcome.
+    assert "Pending" not in html[:html.index('id="page-data"')]
     assert "nan" not in html.lower()
 
 
@@ -1388,10 +1445,11 @@ def test_history_shows_one_slip_size_at_a_time(tmp_path):
     assert 'id="acca-book-size"' in html
     assert '<option value="2">2 legs</option>' in html
     assert '<option value="4" selected>4 legs</option>' in html
-    # Both are on the page, so the static export needs no server; the default
-    # is the one left showing.
-    assert '<div class="acca-book" data-legs="2" hidden>' in html
-    assert '<div class="acca-book" data-legs="4">' in html
+    # Every size's numbers are on the page, with the default's showing; the
+    # slips under them are the default's too.
+    assert '<div class="acca-head" data-legs="2" hidden>' in html
+    assert '<div class="acca-head" data-legs="4">' in html
+    assert html.count("<tr><td") == 2
     assert "since 11 Sep" in html and "since 10 Sep" in html
 
 
@@ -1399,7 +1457,7 @@ def test_history_has_no_size_picker_while_only_one_size_is_recorded(tmp_path):
     html = pages._acca_history_section(_book(tmp_path, ("2026-09-10", 4)))
 
     assert 'id="acca-book-size"' not in html
-    assert '<div class="acca-book" data-legs="4">' in html
+    assert '<div class="acca-head" data-legs="4">' in html
 
 
 def test_a_recorded_slip_survives_the_card_being_unable_to_build_one(tmp_path):

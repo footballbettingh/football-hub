@@ -3,13 +3,35 @@
  * Reads its data from the page's JSON block, #page-data, which pages.py writes.
  */
 (function () {
-  // Data rather than code: parsed here, once, and left on window for hub.js,
-  // which runs next. A block that will not parse leaves the page without its
-  // charts rather than without its script.
+  // Data rather than code: parsed and unpacked here, once, and left on window
+  // for hub.js, which runs next. A block that will not parse leaves the page
+  // without its charts rather than without its script.
   var D = window.__PAGE__ = window.__PAGE__ || (function () {
     var block = document.getElementById('page-data');
-    try { return block ? JSON.parse(block.textContent) : {}; } catch (e) { return {}; }
+    var data;
+    try { data = block ? JSON.parse(block.textContent) : {}; } catch (e) { return {}; }
+    Object.keys(data).forEach(function (name) { unpack(data[name]); });
+    return data;
   })();
+
+  // A block packed by `_packed` in pages.py: rows as arrays against one list
+  // of columns, with the strings that repeat sent once and pointed at. Turned
+  // back into row objects here, in place, before anything reads them.
+  function unpack(block) {
+    if (!block || !block.columns || !block.rows) return;
+    var cols = block.columns, tables = block.tables || {}, flag = {};
+    (block.flags || []).forEach(function (name) { flag[name] = 1; });
+    block.rows = block.rows.map(function (packed) {
+      var row = {};
+      for (var i = 0; i < cols.length; i++) {
+        var name = cols[i], value = packed[i];
+        if (tables[name]) value = tables[name][value];
+        else if (flag[name]) value = !!value;
+        row[name] = value === undefined ? null : value;
+      }
+      return row;
+    });
+  }
 
   // ---- theme ----------------------------------------------------------
   var btn = document.getElementById('theme');
@@ -422,9 +444,9 @@
   // come from ledger.record_curve.
   function drawRecord() {
     var host = document.getElementById('record');
-    if (!host || !D.record || D.record.length < 2) return;
+    var pts = (D.record || {}).rows || [], n = pts.length;
+    if (!host || n < 2) return;
     host.innerHTML = '';
-    var pts = D.record, n = pts.length;
     var gap = function (p) { return p.wins - p.expected; };
 
     var W = Math.max(host.clientWidth || 860, 280), H = W < 480 ? 220 : 260;
