@@ -7,11 +7,8 @@
  * server, so the two worlds behave identically.
  */
 (function () {
-  // charts.js has usually parsed it already; this is for a page without it.
-  var D = window.__PAGE__ = window.__PAGE__ || (function () {
-    var block = document.getElementById('page-data');
-    try { return block ? JSON.parse(block.textContent) : {}; } catch (e) { return {}; }
-  })();
+  // Parsed and unpacked by charts.js, which every page loads first.
+  var D = window.__PAGE__ || {};
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -162,27 +159,19 @@
   }
 
   // ---- pages: a long table, one page at a time -------------------------
-  // pages.py puts every row on the page, marks each with its page, hides all
-  // but the first and draws the buttons in that state; this only moves
-  // between them. Past seven numbered pages the buttons collapse to the
-  // first, the last and the two either side of the current, so a ledger
-  // thousands of rows long still has a pager one line high. Named pages (the
-  // fixture days) never collapse: pages.py leaves `data-collapse` off them.
-  //
-  // `apply(page)` decides which rows show; by default, that page's. The
-  // fixtures pass their own, because a search there looks across every day.
+  // pages.py draws the first page and the buttons in that state; this moves
+  // between them, and `apply(page)` is what shows the page moved to. Past
+  // seven numbered pages the buttons collapse to the first, the last and the
+  // two either side of the current, so a ledger thousands of rows long still
+  // has a pager one line high. Named pages (the fixture days) never collapse:
+  // pages.py leaves `data-collapse` off them.
   function pager(box, apply) {
-    if (box.pager) return box.pager;
     var nav = box.querySelector('nav.pager');
     if (!nav) return null;
     var buttons = [].slice.call(nav.querySelectorAll('button[data-page]'));
     var prev = nav.querySelector('button[data-step="-1"]');
     var next = nav.querySelector('button[data-step="1"]');
-    var rows = [].slice.call(box.querySelectorAll('tr[data-page]'));
     var at = 0;
-    apply = apply || function (page) {
-      rows.forEach(function (tr) { tr.hidden = tr.getAttribute('data-page') !== page; });
-    };
 
     function go(index, scroll) {
       at = Math.max(0, Math.min(buttons.length - 1, index));
@@ -221,7 +210,8 @@
       // the keyboard focus onto the body with it.
       if (button.disabled) buttons[at].focus({ preventScroll: true });
     });
-    box.pager = {
+    go(0);
+    return {
       nav: nav,
       page: function () { return buttons[at].getAttribute('data-page'); },
       select: function (page) {
@@ -229,36 +219,28 @@
           .indexOf(page);
         if (index >= 0) go(index);
       },
+      // For numbered pages: as many buttons as there are pages now, from the
+      // first. A list that fits on one page needs none, and hides them.
+      count: function (pages) {
+        while (buttons.length > Math.max(1, pages)) nav.removeChild(buttons.pop());
+        while (buttons.length < pages) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.setAttribute('data-page', buttons.length);
+          button.textContent = buttons.length + 1;
+          nav.insertBefore(button, next);
+          buttons.push(button);
+        }
+        nav.hidden = pages < 2;
+        go(0);
+      },
     };
-    go(0);
-    return box.pager;
   }
 
-  // ---- unpacking the card ----------------------------------------------
-  // The card arrives as arrays against a column list, with the strings that
-  // repeat sent once and referenced by index — see `_card_payload` in
-  // pages.py for why. Everything downstream wants the row objects it has
-  // always had, so they get rebuilt here, once, and nothing else changes.
-  (function expandCard() {
-    var card = D.card;
-    if (!card || !card.columns || !card.rows) return;
-    var cols = card.columns, tables = card.tables || {}, comps = card.competitions || {};
-    var flag = {};
-    (card.flags || []).forEach(function (name) { flag[name] = 1; });
-
-    card.rows = card.rows.map(function (packed) {
-      var row = {};
-      for (var i = 0; i < cols.length; i++) {
-        var name = cols[i], value = packed[i];
-        if (tables[name]) value = tables[name][value];
-        else if (flag[name]) value = !!value;
-        row[name] = value === undefined ? null : value;
-      }
-      // Carried by the competition code rather than repeated on every row.
-      row.competition_name = comps[row.competition] || row.competition;
-      return row;
-    });
-  })();
+  // The card's rows carry the competition's code rather than its name.
+  if (D.card && D.card.rows) D.card.rows.forEach(function (row) {
+    row.competition_name = (D.card.competitions || {})[row.competition] || row.competition;
+  });
 
   // ---- the card --------------------------------------------------------
   (function card() {
@@ -498,28 +480,77 @@
     render();
   })();
 
-  // ---- history: one book at a time ------------------------------------
-  // The single picks by price band, the accumulators by slip size. Every book
-  // is already on the page, rendered by pages.py; this only picks which one is
-  // showing, so a static export behaves the same with or without it — the
-  // default is the one left visible.
-  function books(id, selector, attribute) {
-    var select = $(id);
-    if (!select) return;
-    var all = [].slice.call(document.querySelectorAll(selector));
-
-    function show() {
-      all.forEach(function (book) {
-        book.hidden = book.getAttribute(attribute) !== select.value;
+  // ---- history: the two books, a page at a time ------------------------
+  // The single picks by price band, the accumulators by slip size. pages.py
+  // writes the newest page of each into the file, so it reads correctly
+  // before this runs; every row is in the page data, and this draws the page
+  // asked for of whatever the picker is on. `cells(row)` is the row as HTML,
+  // cell by cell, and says what `_single_cells` and `_slip_cells` in pages.py
+  // say. What a cell is on a phone and what its label is come off the first
+  // row pages.py drew, so neither is written down a second time here.
+  function book(id, data, cells, select, keepAs, column, shown) {
+    var box = $(id);
+    if (!box || !data || !data.rows) return;
+    var paged = box.querySelector('.paged'), body = box.querySelector('tbody');
+    var perPage = parseInt(paged.getAttribute('data-per-page'), 10);
+    var shape = [].map.call(body.rows[0].cells, function (td) {
+      var label = td.getAttribute('data-label');
+      return { css: td.className.replace(/ ?\bs-hide\b/, ''),
+               label: label ? ' data-label="' + esc(label) + '"' : '' };
+    });
+    var list = data.rows;
+    var pages = pager(paged, function (page) {
+      body.innerHTML = list.slice(page * perPage, (+page + 1) * perPage).map(function (row) {
+        return '<tr>' + cells(row).map(function (html, i) {
+          return '<td class="' + shape[i].css + (html === '–' ? ' s-hide' : '') + '"'
+            + shape[i].label + '>' + html + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+    });
+    function choose() {
+      var value = select ? select.value : 'all';
+      list = data.rows.filter(function (row) {
+        return value === 'all' || String(row[column]) === value;
       });
+      pages.count(Math.ceil(list.length / perPage));
+      if (shown) shown(value);
     }
-
-    keepControl(id === 'pick-book-band' ? 'band' : 'legs', select);
-    select.addEventListener('input', function () { show(); remember(); });
-    show();
+    if (select) {
+      keepControl(keepAs, select);
+      select.addEventListener('input', function () { choose(); remember(); });
+    }
+    choose();
   }
-  books('pick-book-band', '.pick-book', 'data-band');
-  books('acca-book-size', '.acca-book', 'data-legs');
+  var labels = D.labels || {};
+  function figure(value, digits, unit) { return num(value, digits) + (value === null ? '' : unit || ''); }
+  function outcome(code) {
+    var is = (labels.outcome || {})[code] || ['neutral', code];
+    return '<span style="color:var(--' + is[0] + ')">' + esc(is[1]) + '</span>';
+  }
+  function pickCells(row) {
+    return [esc(row.day),
+            '<span class="tag">' + esc((labels.band || {})[row.band] || row.band) + '</span>',
+            esc(row.league), esc(row.match), esc(row.selection),
+            figure(row.prob, 1, '%'), figure(row.fair, 2), row.score || '–',
+            outcome(row.outcome)];
+  }
+  function slipCells(row) {
+    var legs = row.legs.map(function (place) {
+      var leg = D.legs.rows[place];
+      return '<li><span class="d">' + esc(leg.day) + '</span><span class="m">' + esc(leg.match)
+        + '</span><span class="s">' + esc(leg.selection) + '</span><span class="p">'
+        + figure(leg.prob, 0, '%') + '</span></li>';
+    }).join('');
+    return [esc(row.day), legs ? '<ul class="slip-legs">' + legs + '</ul>' : '–',
+            figure(row.prob, 1, '%'), figure(row.fair, 2), row.landed || '–',
+            outcome(row.outcome)];
+  }
+  book('pick-book', D.picks, pickCells, $('pick-book-band'), 'band', 'band');
+  book('acca-book', D.slips, slipCells, $('acca-book-size'), 'legs', 'size', function (size) {
+    [].forEach.call(document.querySelectorAll('.acca-head'), function (head) {
+      head.hidden = size !== 'all' && head.getAttribute('data-legs') !== size;
+    });
+  });
 
   // ---- fixtures: a day at a time, search, and expand a row -------------
   (function fixtures() {
@@ -664,10 +695,4 @@
     scope.addEventListener('input', function () { render(); remember(); });
     render();
   })();
-
-  // ---- every other paged table: the History books ----------------------
-  // Last, so a page with its own rules has already claimed its table.
-  [].slice.call(document.querySelectorAll('.paged')).forEach(function (box) {
-    pager(box);
-  });
 })();

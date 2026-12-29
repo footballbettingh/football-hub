@@ -314,22 +314,19 @@ CARD_INTERNED = ("date", "competition", "match", "key", "group", "selection",
 CARD_FLAGS = ("new_team", "validated")
 
 
-def _card_payload(picks):
-    """Only what the table needs, and only rows worth showing.
+def _packed(rows, columns, interned=(), flags=()):
+    """Rows for the browser, as arrays against one list of column names.
 
-    Rows travel as arrays against a shared column list rather than as objects.
     At close to six thousand selections the repeated JSON key names came to
-    more than half the payload — more than every value in it put together —
-    and the low-cardinality strings go the same way, because thirteen dates
-    copied out six thousand times is thirteen dates and a lot of quotation
-    marks. `hub.js` expands them back on load, so what the page filters and
-    renders is the same row object it always was.
+    more than half the card's payload — more than every value in it put
+    together — and the strings that repeat go the same way, because thirteen
+    dates copied out six thousand times is thirteen dates and a lot of
+    quotation marks. Those in `interned` are sent once and pointed at. charts.js
+    turns every block of this shape back into row objects as it reads the page
+    data, so nothing after it knows the rows ever travelled any other way.
     """
-    rows = [row for row in picks["selections"] if (row["prob"] or 0) >= CONF_FLOOR]
-    rows.sort(key=lambda row: -(row["prob"] or 0))
-
-    tables: dict[str, list] = {name: [] for name in CARD_INTERNED}
-    seen: dict[str, dict] = {name: {} for name in CARD_INTERNED}
+    tables: dict[str, list] = {name: [] for name in interned}
+    seen: dict[str, dict] = {name: {} for name in interned}
 
     def intern(name, value):
         if value not in seen[name]:
@@ -337,20 +334,23 @@ def _card_payload(picks):
             tables[name].append(value)
         return seen[name][value]
 
-    packed = []
-    for row in rows:
-        packed.append([
-            intern(name, row.get(name)) if name in seen
-            else int(bool(row.get(name))) if name in CARD_FLAGS
-            else row.get(name)
-            for name in CARD_COLUMNS
-        ])
-
     return {
-        "columns": CARD_COLUMNS,
+        "columns": list(columns),
         "tables": tables,
-        "flags": list(CARD_FLAGS),
-        "rows": packed,
+        "flags": list(flags),
+        "rows": [[intern(name, row.get(name)) if name in seen
+                  else int(bool(row.get(name))) if name in flags
+                  else row.get(name)
+                  for name in columns] for row in rows],
+    }
+
+
+def _card_payload(picks):
+    """Only what the table needs, and only rows worth showing."""
+    rows = [row for row in picks["selections"] if (row["prob"] or 0) >= CONF_FLOOR]
+    rows.sort(key=lambda row: -(row["prob"] or 0))
+    return {
+        **_packed(rows, CARD_COLUMNS, CARD_INTERNED, CARD_FLAGS),
         "ceilings": picks.get("ceilings", {}),
         "groups": picks.get("groups", {}),
         "competitions": picks.get("competitions", []),
@@ -841,10 +841,38 @@ OUTCOME_LABEL = {"won": ("good", "Won"), "lost": ("critical", "Lost"),
                  ledger.NO_RESULT: ("neutral", "No result")}
 
 # Rows per page of the two books. Both grow every match day and are never
-# trimmed, so unpaged they end up a list thousands of rows long. A slip lists
-# every leg and runs to several lines where a single takes one, hence fewer.
+# trimmed. Only the newest page of each is written into the file; every row
+# travels in the page data and hub.js draws the page asked for. With every row
+# in the file, and the single picks in it twice, once for all bands and once
+# for their own, the page had reached 25,000 elements and grew by the day.
+# A slip lists every leg and runs to several lines where a single takes one,
+# hence fewer.
 PICKS_PER_PAGE = 50
 SLIPS_PER_PAGE = 30
+
+
+def _rounded(value, digits):
+    """A figure as the page prints it, or None where there is not one. Rounded
+    here so that Python and the browser print the same digits: they settle a
+    tie differently, and rounded there is no tie left to settle."""
+    return None if value is None or value != value else round(float(value), digits)
+
+
+def _figure(value, digits, unit=""):
+    return NONE if value is None else f"{value:.{digits}f}{unit}"
+
+
+def _outcome_cell(outcome):
+    state, label = OUTCOME_LABEL.get(outcome, ("neutral", outcome))
+    return f'<span style="color:var(--{state})">{c.e(label)}</span>'
+
+
+def _older_note(total, per_page, noun):
+    """For a reader without scripts, who has the newest page and no other."""
+    if total <= per_page:
+        return ""
+    return (f'<noscript><p class="note">These are the latest {per_page} of '
+            f'{total:,} {noun}. The older ones need JavaScript.</p></noscript>')
 
 # On a phone: the day a slip was issued and its result, its figures in small
 # print, then its legs underneath at full width.
@@ -859,62 +887,62 @@ SINGLE_ROLES = ["meta", "meta", "meta", "title", "sub", "meta label",
                 "meta label", "end2", "end"]
 
 
-def _singles_section(frame):
-    """Every single pick, all bands together or one band at a time.
-
-    Built the way the accumulator book is: every choice is on the page with
-    its own pages, and the picker only decides which one is showing. So the
-    static export reads correctly without a script, and page two of a band is
-    that band's next fifty picks rather than whatever of it landed there.
-    """
+def _single_rows(frame):
+    """Every single pick, newest first, as the page shows it."""
     rows = []
-    for row in frame.sort_values("day", ascending=False).itertuples():
-        outcome = row.outcome if isinstance(row.outcome, str) else "pending"
-        state, label = OUTCOME_LABEL.get(outcome, ("neutral", outcome))
-        score = (NONE if row.home_goals != row.home_goals
-                 else f"{int(row.home_goals)}–{int(row.away_goals)}")
-        # `nan or fallback` returns the nan — NaN is truthy — so the check has
-        # to be explicit rather than an `or`.
-        league = (row.competition_name if isinstance(row.competition_name, str)
-                  else row.competition)
-        band = row.band if isinstance(row.band, str) else "main"
-        rows.append((band, [
-            str(row.day),
-            f'<span class="tag">{c.e(BAND_LABEL.get(band, band))}</span>',
-            c.e(league),
-            c.e(row.match), c.e(row.selection),
-            _pct(row.prob), _num(row.fair_odds),
-            score,
-            f'<span style="color:var(--{state})">{label}</span>',
-        ]))
+    for row in frame.sort_values("day", ascending=False, kind="stable").itertuples():
+        rows.append({
+            "day": str(row.day),
+            "band": row.band if isinstance(row.band, str) else "main",
+            # `nan or fallback` returns the nan — NaN is truthy — so the check
+            # has to be explicit rather than an `or`.
+            "league": (row.competition_name if isinstance(row.competition_name, str)
+                       else row.competition),
+            "match": row.match, "selection": row.selection,
+            "prob": _rounded(row.prob * 100, 1), "fair": _rounded(row.fair_odds, 2),
+            "score": (None if row.home_goals != row.home_goals
+                      else f"{int(row.home_goals)}–{int(row.away_goals)}"),
+            "outcome": row.outcome if isinstance(row.outcome, str) else "pending",
+        })
+    return rows
 
-    recorded = {band for band, _ in rows}
+
+def _single_cells(row):
+    """One pick's cells. hub.js draws the older pages, from the same rows, and
+    its `pickCells` has to say the same."""
+    return [c.e(row["day"]),
+            f'<span class="tag">{c.e(BAND_LABEL.get(row["band"], row["band"]))}</span>',
+            c.e(row["league"]), c.e(row["match"]), c.e(row["selection"]),
+            _figure(row["prob"], 1, "%"), _figure(row["fair"], 2),
+            row["score"] or NONE, _outcome_cell(row["outcome"])]
+
+
+def _singles_payload(rows):
+    return _packed(rows, ["day", "band", "league", "match", "selection", "prob",
+                          "fair", "score", "outcome"],
+                   interned=("day", "band", "league", "match", "selection",
+                             "score", "outcome"))
+
+
+def _singles_section(rows):
+    """Every single pick, all bands together or one band at a time."""
+    recorded = {row["band"] for row in rows}
     present = [band for band in PICK_BANDS if band in recorded]
-    books = [("all", "All bands", "single picks", [cells for _, cells in rows])]
+    picker = ""
     # One band needs no picker: "All bands" and that band are the same list.
     if len(present) > 1:
-        books += [(band, BAND_LABEL[band], f"{BAND_LABEL[band].lower()} picks",
-                   [cells for kind, cells in rows if kind == band])
-                  for band in present]
-
-    picker = ""
-    if len(books) > 1:
-        options = "".join(
-            f'<option value="{key}"{" selected" if key == "all" else ""}>'
-            f'{label}</option>' for key, label, _, _ in books)
+        options = '<option value="all" selected>All bands</option>' + "".join(
+            f'<option value="{band}">{BAND_LABEL[band]}</option>' for band in present)
         picker = f"""<div class="filters">
     <label class="visually-hidden" for="pick-book-band">Price band</label>
     <select id="pick-book-band">{options}</select>
   </div>"""
 
-    tables = "".join(
-        f'<div class="pick-book" data-band="{key}"{"" if key == "all" else " hidden"}>'
-        + c.table(["Day", "Band", "League", "Match", "Selection", "Confidence",
-                   "Fair", "Score", "Result"], cells, numeric_from=5, raw=True,
-                  per_page=PICKS_PER_PAGE, pages_label=f"Pages of {noun}",
-                  roles=SINGLE_ROLES, blank=NONE)
-        + "</div>"
-        for key, _, noun, cells in books)
+    table = c.paged_table(
+        ["Day", "Band", "League", "Match", "Selection", "Confidence", "Fair",
+         "Score", "Result"], [_single_cells(row) for row in rows[:PICKS_PER_PAGE]],
+        total=len(rows), per_page=PICKS_PER_PAGE, pages_label="Pages of single picks",
+        numeric_from=5, raw=True, roles=SINGLE_ROLES, blank=NONE)
 
     return f"""
 <section class="card">
@@ -925,8 +953,59 @@ def _singles_section(frame):
   answer, because a ledger that follows whichever pick currently looks best
   would show a flattering history and mean nothing.</p>
   {picker}
-  {tables}
+  {_older_note(len(rows), PICKS_PER_PAGE, "picks")}
+  <div id="pick-book">{table}</div>
 </section>"""
+
+
+def _slip_rows(frame):
+    """Every slip of every size, newest first, as the page shows it."""
+    rows = []
+    for row in frame.sort_values("issued", ascending=False, kind="stable").itertuples():
+        rows.append({
+            "day": str(row.issued), "size": int(row.legs),
+            "legs": [(_day_label(leg.get("date", "")), leg.get("match", ""),
+                      leg.get("selection", ""),
+                      None if leg.get("prob") is None else _rounded(leg["prob"] * 100, 0))
+                     for leg in ledger.acca_legs(row._asdict())],
+            "prob": _rounded(row.probability * 100, 1),
+            "fair": _rounded(row.fair_odds, 2),
+            "landed": (None if row.legs_won != row.legs_won
+                       else f"{int(row.legs_won)}/{int(row.legs)}"),
+            "outcome": row.outcome if isinstance(row.outcome, str) else "pending",
+        })
+    return rows
+
+
+def _slip_cells(row):
+    """One slip's cells; `slipCells` in hub.js, for the older pages."""
+    return [c.e(row["day"]), _slip_legs(row["legs"]), _figure(row["prob"], 1, "%"),
+            _figure(row["fair"], 2), row["landed"] or NONE,
+            _outcome_cell(row["outcome"])]
+
+
+def _slips_payload(rows):
+    """The slips, and the legs they are made of, each leg sent once.
+
+    A day's slips are built from the same few selections, so a leg usually sits
+    on several of them; a slip names its legs by their place in the list.
+    """
+    legs: list[tuple] = []
+    place: dict[tuple, int] = {}
+    for row in rows:
+        for leg in row["legs"]:
+            if leg not in place:
+                place[leg] = len(legs)
+                legs.append(leg)
+    columns = ["day", "match", "selection", "prob"]
+    return {
+        "slips": _packed([{**row, "legs": [place[leg] for leg in row["legs"]]}
+                          for row in rows],
+                         ["day", "size", "legs", "prob", "fair", "landed", "outcome"],
+                         interned=("day", "landed", "outcome")),
+        "legs": _packed([dict(zip(columns, leg)) for leg in legs], columns,
+                        interned=("day", "match", "selection")),
+    }
 
 
 def _acca_history_section(frame):
@@ -947,10 +1026,13 @@ def _acca_history_section(frame):
     sizes = ledger.acca_summary_by_legs(frame)
     shown = next((size["legs"] for size in sizes
                   if size["legs"] == cf_config.ACCA_LEGS), sizes[0]["legs"])
-    legs = pd.to_numeric(frame["legs"], errors="coerce")
-    books = "".join(
-        _acca_book(frame[legs == size["legs"]], size, hidden=size["legs"] != shown)
-        for size in sizes)
+    heads = "".join(_acca_head(size, hidden=size["legs"] != shown) for size in sizes)
+    rows = [row for row in _slip_rows(frame) if row["size"] == shown]
+    table = c.paged_table(
+        ["Issued", "Selections", "Chance", "Fair", "Landed", "Result"],
+        [_slip_cells(row) for row in rows[:SLIPS_PER_PAGE]], total=len(rows),
+        per_page=SLIPS_PER_PAGE, pages_label="Pages of slips", numeric_from=2,
+        raw=True, classes="slips", blank=NONE, roles=SLIP_ROLES)
 
     # One size needs no picker, and would only look like a control that does
     # nothing. It stays hidden until a second size has been written down.
@@ -974,29 +1056,17 @@ def _acca_history_section(frame):
   was first written down. A void leg drops out and the slip settles on what is
   left, as a bookmaker would.</p>
   {picker}
-  {books}
+  {heads}
+  {_older_note(len(rows), SLIPS_PER_PAGE, f"{shown}-leg slips")}
+  <div id="acca-book">{table}</div>
 </section>"""
 
 
-def _acca_book(frame, head, hidden=False):
-    """One slip size's record: the numbers, then every slip behind them."""
-    rows = []
-    for row in frame.sort_values("issued", ascending=False).itertuples():
-        outcome = row.outcome if isinstance(row.outcome, str) else "pending"
-        state, label = OUTCOME_LABEL.get(outcome, ("neutral", outcome))
-        landed = (NONE if row.legs_won != row.legs_won
-                  else f"{int(row.legs_won)}/{int(row.legs)}")
-        rows.append([
-            str(row.issued),
-            _slip_legs(ledger.acca_legs(row._asdict())),
-            _pct(row.probability), _num(row.fair_odds),
-            landed,
-            f'<span style="color:var(--{state})">{label}</span>',
-        ])
-
+def _acca_head(head, hidden=False):
+    """One slip size's record in numbers; the slips are in the table under it."""
     since = f"since {pd.Timestamp(head['since']):%d %b}" if head.get("since") else ""
     short = f"{head['short']} settled a leg short" if head.get("short") else ""
-    return f"""<div class="acca-book" data-legs="{head['legs']}"{" hidden" if hidden else ""}>
+    return f"""<div class="acca-head" data-legs="{head['legs']}"{" hidden" if hidden else ""}>
   {c.kpis([
       ("Record", f"{head['wins']}&ndash;{head['losses']}",
        f"{head['pending']} still to play"),
@@ -1008,27 +1078,24 @@ def _acca_book(frame, head, hidden=False):
       ("Slips recorded", f"{head['recorded']}",
        " &middot; ".join(part for part in (since, short) if part)),
   ])}
-  {c.table(["Issued", "Selections", "Chance", "Fair", "Landed", "Result"],
-           rows, numeric_from=2, raw=True, per_page=SLIPS_PER_PAGE,
-           pages_label=f"Pages of {head['legs']}-leg slips", classes="slips",
-           blank=NONE, roles=SLIP_ROLES)}
 </div>"""
 
 
 def _slip_legs(legs):
-    """A slip's legs, one to a line: when, the match, the bet, its chance.
+    """A slip's legs, one to a line: when, the match, the bet, its chance, as
+    `_slip_rows` put them.
 
     They used to be one run-on sentence of "match: selection" joined by
     bullets, which on a five-leg slip is a paragraph you have to read twice to
     find where one bet ends and the next begins.
     """
     items = []
-    for leg in legs:
+    for day, match, selection, prob in legs:
         items.append(
-            f'<li><span class="d">{c.e(_day_label(leg.get("date", "")))}</span>'
-            f'<span class="m">{c.e(leg.get("match", ""))}</span>'
-            f'<span class="s">{c.e(leg.get("selection", ""))}</span>'
-            f'<span class="p">{_pct(leg.get("prob"), 0)}</span></li>')
+            f'<li><span class="d">{c.e(day)}</span>'
+            f'<span class="m">{c.e(match)}</span>'
+            f'<span class="s">{c.e(selection)}</span>'
+            f'<span class="p">{_figure(prob, 0, "%")}</span></li>')
     return f'<ul class="slip-legs">{"".join(items)}</ul>' if items else NONE
 
 
@@ -1102,6 +1169,7 @@ def page_history(links, ctx):
     if empty_ledger:
         return c.layout(links, "History", "history",
                         _acca_history_section(accas),
+                        page_data=_history_payload([], accas),
                         subtitle="What the daily picks have actually done.")
 
     head = ledger.summary(frame)
@@ -1147,6 +1215,7 @@ def page_history(links, ctx):
                           for row in bands])}
 </section>"""
 
+    singles = _single_rows(frame)
     curve = ledger.record_curve(frame)
     record_section = _record_section(curve)
     market_section = _market_section(frame)
@@ -1178,18 +1247,32 @@ def page_history(links, ctx):
 {band_section}
 {market_section}
 
-{_singles_section(frame)}
+{_singles_section(singles)}
 
 {_acca_history_section(accas)}
 """
     return c.layout(links, "History", "history", body,
-                    page_data={"record": curve},
+                    page_data={"record": _packed(curve, CURVE_COLUMNS,
+                                                 interned=("day", "match", "selection"),
+                                                 flags=("won",)),
+                               **_history_payload(singles, accas)},
                     subtitle="Every best pick of the day, written down before "
                              "the match and graded afterwards.",
                     badges=[f"{head['recorded']} pick"
                             + ("s" if head["recorded"] != 1 else ""),
                             f"{head['settled']} settled",
                             "graded on the result, not on a price"])
+
+
+# What charts.js draws the record from: the picks in the order they were played.
+CURVE_COLUMNS = ["day", "match", "selection", "prob", "won", "wins", "expected", "sd"]
+
+
+def _history_payload(singles, accas):
+    """Every row of the two books, and what their codes are called."""
+    slips = [] if accas is None or accas.empty else _slip_rows(accas)
+    return {"picks": _singles_payload(singles), **_slips_payload(slips),
+            "labels": {"band": BAND_LABEL, "outcome": OUTCOME_LABEL}}
 
 
 # On a phone: the band or market and what it did, its record and what it

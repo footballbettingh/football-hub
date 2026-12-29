@@ -197,6 +197,6 @@ def test_the_history_page_draws_the_record_and_splits_it_by_market():
                "ledger": frame}
     html = pages.render("history", c.Links("server"), context)
     assert '<div class="chart" id="record"></div>' in html
-    assert '"record": [' in html or '"record":[' in html
+    assert '"record":{"columns":["day",' in html
     assert "<h2>By market</h2>" in html
     assert "Total goals" in html and "Both teams to score" in html

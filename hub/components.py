@@ -264,7 +264,7 @@ def layout(links, title, current, body_html, page_data=None, subtitle="",
         # its own. `<`, `>` and `&` are written as \u escapes — still the same
         # JSON, and with no `<` in the block nothing in a string can end it
         # or open a comment inside it.
-        blob = (json.dumps(page_data).replace("<", "\\u003c")
+        blob = (json.dumps(page_data, separators=(",", ":")).replace("<", "\\u003c")
                 .replace(">", "\\u003e").replace("&", "\\u0026"))
         data_script = f'<script type="application/json" id="page-data">{blob}</script>'
 
@@ -348,15 +348,11 @@ def kpis(cells):
 
 
 def table(columns, rows, numeric_from=None, classes="", raw=False,
-          per_page=None, pages_label="Pages", roles=None, blank=None):
+          roles=None, blank=None):
     """Static table. `numeric_from` right-aligns columns at that index onward.
 
     `raw=True` trusts the cells to be HTML already — used where a cell carries
     a coloured span. Everything else is escaped.
-
-    `per_page` splits a table that only ever grows into pages of that many
-    rows, in the order given, with a pager under it. Every row is still on the
-    page; see `pager`.
 
     `roles` gives each column a part in the stacked layout a phone gets instead
     of the grid — see `ROLES`. A role of `None` leaves the column out of it. A
@@ -381,27 +377,27 @@ def table(columns, rows, numeric_from=None, classes="", raw=False,
     if roles:
         classes = f"{classes} stack".strip()
 
-    paged = per_page is not None and len(rows) > per_page
-
-    def page_of(index):
-        if not paged:
-            return ""
-        page = index // per_page
-        return f' data-page="{page}"' + (" hidden" if page else "")
-
     head = "".join(f"<th{cls(i)}>{e(c)}</th>" for i, c in enumerate(columns))
     body = "".join(
-        f"<tr{page_of(n)}>"
-        + "".join(f"<td{cls(i, c)}>{cell(c)}</td>" for i, c in enumerate(row)) + "</tr>"
-        for n, row in enumerate(rows))
-    html = (f'<div class="tablewrap"><table class="{classes}"><thead><tr>{head}</tr></thead>'
+        "<tr>" + "".join(f"<td{cls(i, c)}>{cell(c)}</td>" for i, c in enumerate(row))
+        + "</tr>" for row in rows)
+    return (f'<div class="tablewrap"><table class="{classes}"><thead><tr>{head}</tr></thead>'
             f"<tbody>{body}</tbody></table></div>")
-    if not paged:
-        return html
-    count = -(-len(rows) // per_page)
-    numbers = [(str(n), str(n + 1)) for n in range(count)]
-    return (f'<div class="paged">{html}'
-            f'{pager(numbers, pages_label, collapse=True)}</div>')
+
+
+def paged_table(columns, rows, total, per_page, pages_label="Pages", **options):
+    """The first page of a table that only ever grows, with its pager under it.
+
+    `rows` is that first page and `total` how many rows there are in all. The
+    others are not in the file: hub.js draws them from the page data, with the
+    classes and labels of the first row here. The pager is there even where
+    one page is enough, hidden, because what the reader picks next may run to
+    more. `options` are `table`'s.
+    """
+    numbers = [(str(n), str(n + 1)) for n in range(max(1, -(-total // per_page)))]
+    return (f'<div class="paged" data-per-page="{per_page}">'
+            f"{table(columns, rows, **options)}"
+            f"{pager(numbers, pages_label, collapse=True)}</div>")
 
 
 # A table too wide for a phone is not scrolled sideways there: each row becomes
@@ -434,13 +430,12 @@ STACK_FROM_COLUMNS = 5
 
 
 def pager(pages, label="Pages", collapse=False):
-    """One button per page of a table whose rows carry `data-page`.
+    """One button per page of a table, the first page showing.
 
-    `pages` is (key, label) pairs, the label already HTML. Every row is on the
-    page with all but the first page hidden, and this is drawn in that state,
-    so the file reads correctly before hub.js runs; the script only moves
-    between pages. Moving is not a trip to the server, because the static
-    export has none.
+    `pages` is (key, label) pairs, the label already HTML. It is drawn in the
+    state the file opens in, so it reads correctly before hub.js runs; the
+    script moves between pages, and moving is not a trip to the server, because
+    the static export has none. One page needs no buttons, so it is hidden.
 
     `collapse` lets a long run of numbered pages fold down to the ends and
     the neighbours of the current one. Named pages, like the days of the
@@ -453,6 +448,7 @@ def pager(pages, label="Pages", collapse=False):
                        f'{text}</button>')
     last = " disabled" if len(pages) < 2 else ""
     folds = " data-collapse" if collapse else ""
+    folds += " hidden" if collapse and len(pages) < 2 else ""
     return (f'<nav class="pager" aria-label="{e(label)}"{folds}>'
             '<button type="button" data-step="-1" aria-label="Previous page" '
             'disabled>&lsaquo;</button>'
