@@ -14,6 +14,7 @@ whether to care.
 """
 
 import json
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -26,6 +27,12 @@ from .artifacts import DATA_DIR, load_picks
 
 USER_AGENT = "football-hub/1.0"
 TIMEOUT = 20
+
+# Seconds to wait before each further try at a request that never got an answer
+# or was told to come back. One reset connection used to cost the day's message:
+# the run went on, green, and the channel heard nothing.
+RETRY_PAUSES = (2, 10, 30)
+MAX_RETRY_AFTER = 60
 
 STATE_PATH = DATA_DIR / "notify_state.json"
 
@@ -51,6 +58,42 @@ def configured(token=None, chats=None):
     return bool(token and chat_ids(chats))
 
 
+def _retry_after(resp, pause):
+    """How long to wait before asking again, or None where asking again would
+    get the same answer. Telegram names the wait when it turns away a burst."""
+    if resp.status_code == 429:
+        try:
+            asked = (resp.json().get("parameters") or {}).get("retry_after")
+        except (ValueError, AttributeError):
+            asked = None
+        return min(asked, MAX_RETRY_AFTER) if isinstance(asked, int) else pause
+    return pause if resp.status_code >= 500 else None
+
+
+def _post(url, payload):
+    """POST, and again after a pause where a connection failed or the server did.
+
+    Not after a read that timed out: by then Telegram has the message and most
+    likely sent it, and asking again would put it in the channel twice. A
+    connection reset can hide the same thing, much more rarely, and between a
+    rare repeat and a day with no pick the repeat is the smaller harm.
+    """
+    for pause in (*RETRY_PAUSES, None):
+        try:
+            resp = requests.post(url, json=payload, timeout=TIMEOUT,
+                                 headers={"User-Agent": USER_AGENT})
+        except requests.ConnectionError:
+            if pause is None:
+                raise
+            time.sleep(pause)
+            continue
+        wait = None if pause is None else _retry_after(resp, pause)
+        if wait is None:
+            return resp
+        time.sleep(wait)
+    raise AssertionError("the last try either returns or raises")
+
+
 def _api(method, token=None, payload=None):
     token = token or config.TELEGRAM_BOT_TOKEN
     if not token:
@@ -60,8 +103,7 @@ def _api(method, token=None, payload=None):
     # rather than chained, since a traceback prints a chained error in full.
     url = f"{config.TELEGRAM_API_BASE}/bot{token}/{method}"
     try:
-        resp = requests.post(url, json=payload or {}, timeout=TIMEOUT,
-                             headers={"User-Agent": USER_AGENT})
+        resp = _post(url, payload or {})
     except requests.RequestException as exc:            # DNS, TLS, timeout
         raise NotifyError(
             f"Telegram unreachable: {config.redact(exc, token)}") from None
