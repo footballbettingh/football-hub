@@ -20,6 +20,12 @@ from . import artifacts, clock, components as c, ledger
 
 CONF_FLOOR = 0.55       # below this a selection is not worth shipping to the page
 
+# The card's fair-odds slider, in hundredths. Fair odds are one over the
+# confidence, so nothing on the page is priced above 1/CONF_FLOOR, and a slider
+# that went on to 3.00 was an empty table for two thirds of its length.
+ODDS_STEP = 5
+ODDS_CAP = int(100 / CONF_FLOOR) // ODDS_STEP * ODDS_STEP
+
 # What a cell says when there is no number for it. Printed into thousands of
 # cells by the builders below and by hub.js, which uses the same mark, so it is
 # generated punctuation rather than prose. Named so the two cannot drift apart.
@@ -44,6 +50,10 @@ def build_context():
         "evidence": artifacts.load_evidence(),
         "data": artifacts.data_summary(),
     }
+
+
+def _picks(count):
+    return f"{count:,} pick" + ("" if count == 1 else "s")
 
 
 def _pct(value, digits=1):
@@ -412,9 +422,9 @@ def _landing_stats(ctx):
     One figure leads and three support it, rather than four abreast. The lead
     is the calibration record, because that is the claim the site actually
     makes and it rests on a million graded selections. The daily ledger sits
-    among the supporting three at its true size: sixteen settled bets is not
-    the headline, and formatting it like one would be the kind of overstatement
-    this page exists to argue against.
+    among the supporting three at its true size: a few hundred settled bets is
+    not the headline, and formatting it like one would be the kind of
+    overstatement this page exists to argue against.
     """
     points = _calibration_points(ctx)
     lead = ""
@@ -432,7 +442,7 @@ def _landing_stats(ctx):
     if frame is not None and not frame.empty:
         head = ledger.summary(frame)
         cells.append((f"{head['wins']}\u2013{head['losses']}", "Daily pick record",
-                      f"{head['pending']} still pending, and young"))
+                      f"{head['pending']} still to play"))
     picks = ctx.get("picks") or {}
     if picks.get("n_fixtures"):
         cells.append((f"{picks['n_fixtures']:,}", "Fixtures priced now",
@@ -477,6 +487,20 @@ def _landing_calibration(links, ctx):
     </div>
   </div>
 </div>"""
+
+
+def _landing_record_limit(ctx):
+    """How small the daily record is, in its own numbers: a sentence calling it
+    young was still there three hundred picks later."""
+    frame = ctx.get("ledger")
+    head = ledger.summary(frame) if frame is not None and not frame.empty else None
+    graded = sum(point["n"] for point in _calibration_points(ctx))
+    count = (f"{_picks(head['wins'] + head['losses'])} graded so far"
+             if head else "One pick per price band per match day")
+    behind = f"the {graded:,} selections" if graded else "the selections"
+    return (f"<li><strong>The daily record is a small sample.</strong> {count}, "
+            f"against {behind} behind the reliability tables. It is shown at its "
+            f"real size, and proves far less than they do.</li>")
 
 
 def page_landing(links, ctx):
@@ -564,9 +588,7 @@ def page_landing(links, ctx):
     most of the forecast by design; the model's job is to add to it without
     damaging it. Measured out of sample over every season on file, it does not
     beat the closing line — it keeps up with it.</li>
-    <li><strong>The record is young.</strong> A handful of settled picks is not
-    evidence of anything. The reliability tables run on tens of thousands of
-    matches; the daily ledger does not, and is labelled with how few it has.</li>
+    {_landing_record_limit(ctx)}
     <li><strong>It is research, not advice.</strong> Nothing here accounts for
     your stake, your book, or your ability to get the price shown.</li>
   </ul></div>
@@ -574,9 +596,9 @@ def page_landing(links, ctx):
 
 <div class="lcta">
   <div>
-    <h2>The card is rebuilt every morning</h2>
+    <h2>The card is rebuilt every day</h2>
     <p>Results, model, calibration and prices refresh on a schedule, and the
-    day's pick goes out before the first kick-off.</p>
+    day's pick goes out before its match kicks off.</p>
   </div>
   <div class="lactions">
     <a class="btn primary" href="{links.href('card')}">Open the card</a>
@@ -650,10 +672,10 @@ def page_card(links, ctx):
     <select id="f-comp"><option value="all">All leagues</option>{comps}</select>
     <label class="visually-hidden" for="f-group">Market</label>
     <select id="f-group"><option value="all">All markets</option>{groups}</select>
-    <label class="pill"><input id="f-min" type="range" min="55" max="99"
+    <label class="pill"><input id="f-min" type="range" min="{CONF_FLOOR * 100:.0f}" max="99"
       value="{floor}" step="1"> <span id="f-min-v">{floor}%</span> confidence</label>
-    <label class="pill"><input id="f-odds" type="range" min="100" max="300" value="100"
-      step="5"> <span id="f-odds-v">1.00</span> fair odds</label>
+    <label class="pill"><input id="f-odds" type="range" min="100" max="{ODDS_CAP}" value="100"
+      step="{ODDS_STEP}"> <span id="f-odds-v">1.00</span> fair odds</label>
     <label class="pill"><input id="f-one" type="checkbox" checked> one per fixture</label>
     <label class="pill"><input id="f-priced" type="checkbox"> only with a price</label>
     <label class="pill"><input id="f-unval" type="checkbox"> show unverified</label>
@@ -693,9 +715,9 @@ def page_card(links, ctx):
   <p class="note">The top of any such card is a wall of 96% picks at fair odds of
   1.04, and those are the prices bookmakers get most right. <strong>Edge</strong> is
   the only column about money, and it only exists where the fixture feed quotes a
-  price — 1X2 and the goal totals. Drag the fair-odds slider up to ask the more
-  useful question: of the bets that actually pay something, which are the
-  safest?</p>
+  price — 1X2 and the goal totals. Lower the confidence slider and drag the
+  fair-odds one up to ask the more useful question: of the bets that actually
+  pay something, which are the safest?</p>
   {c.next_links(links, [
       ("reliability", "Is 85% really 85%?", "the out-of-sample record"),
       ("fixtures", "Every fixture", "all markets, match by match"),
@@ -811,7 +833,7 @@ def page_fixtures(links, ctx):
   <h2>{len(rows)} fixtures</h2>
   <p class="note">The headline markets for every match on the card, one match day
   at a time; the search looks across all of them. Click a match, or tab to it and
-  press Enter, to see every selection for that fixture, ranked. “New team”
+  press Enter, to see its selections at {CONF_FLOOR:.0%} confidence or better, ranked. “New team”
   means one side has no history in this competition — a promoted club or a cup
   tie — so the price is carrying almost the whole forecast.</p>
   <div class="filters">
@@ -1110,7 +1132,7 @@ def _no_result_note(head):
     if not head.get("no_result"):
         return ""
     return c.status_block(
-        "neutral", f"{head['no_result']} pick(s) settled with no result",
+        "neutral", f"{_picks(head['no_result'])} settled with no result",
         "Their match was never played within the week a postponed fixture is "
         "still counted as the same one, and the league has since played on "
         "past it. The stake is returned, so these sit outside the hit rate and "
@@ -1147,7 +1169,8 @@ def _results_behind_note(frame, data):
         for comp in sorted(set(waiting["competition"]))[:4])
     return c.status_block(
         "warning",
-        f"{len(waiting)} pick(s) are waiting on results that have not arrived",
+        f"{_picks(len(waiting))} {'is' if len(waiting) == 1 else 'are'} waiting on "
+        "results that have not arrived",
         f"Their matches have been played, but the results file for those "
         f"leagues stops earlier ({behind}). Some sources publish a few days "
         f"late, and these settle once the results arrive.")
@@ -1182,7 +1205,7 @@ def page_history(links, ctx):
     overdue_note = ""
     if head.get("overdue"):
         overdue_note = c.status_block(
-            "warning", f"{head['overdue']} pick(s) never settled",
+            "warning", f"{_picks(head['overdue'])} never settled",
             "Their matches should have been played by now, so the result is not "
             "being found — usually a club the results file spells differently. "
             f"Days affected: {', '.join(head['overdue_days'][:5])}.")
@@ -1344,9 +1367,12 @@ def _history_verdict(head):
                               "A hit rate needs a few dozen results before it "
                               "says anything at all.")
 
+    # The picks that won or lost. A void or a match with no result is settled
+    # too, but it is in neither of the two numbers this one is set beside.
+    decided = head["wins"] + head["losses"]
     count = (f"{head['wins']} landed against {expected:.1f} claimed, "
-             f"over {settled} settled pick(s)")
-    if settled < 100:
+             f"over {_picks(decided)} won or lost")
+    if decided < 100:
         return c.status_block(
             "warning", "Far too early to read anything into this",
             f"{count}. At this size an honest forecast and a dishonest one land "
