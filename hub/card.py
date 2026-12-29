@@ -76,8 +76,8 @@ def build(progress=print, weight=None, devig_method=None):
         # already been played, which is what an off-season looks like.
         raise SystemExit("Every fixture on file has already kicked off. "
                          "Fetch new prices to get the next round.")
-    fixtures = drop_quiet_leagues(fixtures, history, progress,
-                                  listed=leagues.listed_fixtures())
+    listed = leagues.listed_fixtures()
+    fixtures = drop_quiet_leagues(fixtures, history, progress, listed=listed)
     progress(f"{len(fixtures)} upcoming fixtures, "
              f"{fixtures['competition'].nunique()} competitions")
 
@@ -130,10 +130,15 @@ def build(progress=print, weight=None, devig_method=None):
 
     # And then show what the ledger says, not what was just priced. Everything
     # above is a fresh opinion about days that mostly already have one.
-    for changed in _apply_ledger(payload, table):
+    for changed in _apply_ledger(payload, table, listed=listed):
         progress(f"Showing the recorded {changed['band']} pick for "
                  f"{changed['day']} ({changed['recorded']}) instead of today's "
                  f"re-priced {changed['repriced']}")
+    started = _lead_with_upcoming(payload)
+    if started:
+        progress(f"{started['match']} has kicked off, so the best pick shown is "
+                 + (f"{payload['best_pick']['match']} on {payload['best_pick']['day']}"
+                    if payload["best_pick"] else "none"))
     for swapped in _apply_acca_ledger(payload):
         progress(f"Showing the {swapped['legs']}-leg accumulator recorded at "
                  f"{swapped['at']} rather than today's re-priced one")
@@ -163,21 +168,59 @@ def _new_team_flags(table):
             for row in rows.itertuples()}
 
 
-def _kickoffs(table):
-    """When each fixture on the card kicks off, by day and both team keys.
+def _kickoffs(table, listed=None):
+    """When each fixture kicks off, by day and both team keys.
 
     For the picks the ledger already holds, which were written down before it
     carried a kick-off. Only the time: the price a recorded pick was made at is
     its own, and today's re-priced one must not be shown beside it.
+
+    `listed` is every fixture the price feed has listed, started ones included.
+    The card holds only matches still to come, so it is the one place left that
+    knows when a recorded match which has already begun did so.
     """
-    if table is None or getattr(table, "empty", True) or "kickoff" not in table:
-        return {}
-    rows = table.dropna(subset=["kickoff"]).drop_duplicates(subset=["date", "home", "away"])
-    return {(str(row.date)[:10], row.home, row.away): row.kickoff
-            for row in rows.itertuples()}
+    out = {}
+    for frame, column in ((listed, "commence_time"), (table, "kickoff")):
+        if frame is None or getattr(frame, "empty", True) or column not in frame:
+            continue
+        rows = frame.dropna(subset=[column]).drop_duplicates(
+            subset=["date", "home", "away"], keep="last")
+        out.update({(str(day)[:10], home, away): when for day, home, away, when in
+                    zip(rows["date"], rows["home"], rows["away"], rows[column])})
+    return out
 
 
-def _apply_ledger(payload, table=None, path=None):
+def _started(pick, now):
+    """Whether a pick's match has begun, as `load_fixtures` would judge it: by
+    its kick-off, or where none is known, not before its day is over."""
+    kickoff = clock.parse(pick.get("kickoff"))
+    if kickoff is None:
+        return pd.Timestamp(now.date()) > pd.Timestamp(pick["day"])
+    return kickoff <= now
+
+
+def _lead_with_upcoming(payload, now=None):
+    """Make the best pick the first one that can still be bet on.
+
+    A recorded pick stays on the slate for as long as its day has a match left
+    to price, because it is the pick that will be graded. But the slate is not
+    what goes to Telegram and tops the front page: a run that started at 19:00
+    was announcing that day's 13:00 match as the best pick of the day. So the
+    flagship moves on to the next match day's once its own has kicked off.
+
+    Returns the pick it moved on from, or None if the first had not started.
+    """
+    now = now or clock.now()
+    flagships = [pick for pick in payload.get("slate") or [] if pick["band"] == "main"]
+    if not flagships or not _started(flagships[0], now):
+        return None
+    payload["best_pick"] = next(
+        (pick for pick in flagships if not _started(pick, now)), None)
+    payload["best_band"] = _best_band(payload["best_pick"])
+    return flagships[0]
+
+
+def _apply_ledger(payload, table=None, path=None, listed=None):
     """Replace every pick on the slate that has already been written down.
 
     The card looks three match days ahead and is rebuilt every morning, so all
@@ -201,7 +244,7 @@ def _apply_ledger(payload, table=None, path=None):
 
     fresh = {(pick["day"], pick["band"]): pick for pick in slate}
     new_teams = _new_team_flags(table)
-    kickoffs = _kickoffs(table)
+    kickoffs = _kickoffs(table, listed)
     # Config order first, then anything the ledger holds under a band this
     # installation no longer defines — a renamed band must not drop a recorded
     # pick off the page while it is still waiting to be graded.

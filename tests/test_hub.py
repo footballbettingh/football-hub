@@ -8,6 +8,7 @@ missing.
 
 import json
 import re
+from datetime import datetime
 import time
 
 import pandas as pd
@@ -1115,6 +1116,69 @@ def test_a_recorded_pick_takes_its_kickoff_from_the_card_but_not_its_price(tmp_p
                                      "best_band": [1.6, 2.2]})
     assert 'datetime="2026-08-26T19:00:00Z" data-when' in html
     assert "Priced on the line" not in html
+
+
+def _price_files(*rows):
+    """Every fixture listed, as `leagues.listed_fixtures` reads them."""
+    return pd.DataFrame([{"date": pd.Timestamp(day), "home": home, "away": away,
+                          "commence_time": kickoff}
+                         for day, home, away, kickoff in rows])
+
+
+def _late_run(tmp_path, at, tomorrow=True):
+    """A run started at `at` on 26 August, whose recorded pick is an early
+    match the card can no longer price, and what it would show and send."""
+    path = tmp_path / "best_picks.csv"
+    _recorded(path)
+    payload = {"slate": [_slate_pick(home="getafe", away="betis",
+                                     match="Getafe v Betis",
+                                     kickoff="2026-08-26T20:00:00Z")]}
+    if tomorrow:
+        payload["slate"].append(_slate_pick(
+            day="2026-08-27", date="2026-08-27", home="sevilla", away="girona",
+            match="Sevilla v Girona", kickoff="2026-08-27T19:00:00Z"))
+    listed = _price_files(
+        ("2026-08-26", "real madrid", "sociedad", "2026-08-26T13:00:00Z"),
+        ("2026-08-26", "getafe", "betis", "2026-08-26T20:00:00Z"))
+    card._apply_ledger(payload, path=path, listed=listed)
+    moved_from = card._lead_with_upcoming(
+        payload, now=datetime.fromisoformat(f"2026-08-26T{at}+00:00"))
+    return payload, moved_from
+
+
+def test_a_match_that_has_kicked_off_is_never_the_best_pick(tmp_path):
+    """The scheduled run starts hours late, and at 19:00 it was sending a 13:00
+    match to Telegram as the best pick of the day."""
+    payload, moved_from = _late_run(tmp_path, "19:00:00")
+
+    assert moved_from["match"] == "Real Madrid v Real Sociedad"
+    assert payload["best_pick"]["match"] == "Sevilla v Girona"
+    assert payload["best_band"] == [1.6, 2.2]
+    # The record is not rewritten: the day's pick is still the one shown for
+    # the day, and the later match did not take its place.
+    assert [(p["day"], p["match"]) for p in payload["slate"]] == [
+        ("2026-08-26", "Real Madrid v Real Sociedad"), ("2026-08-27", "Sevilla v Girona")]
+
+
+def test_before_kick_off_the_recorded_pick_still_leads(tmp_path):
+    payload, moved_from = _late_run(tmp_path, "12:59:00")
+    assert moved_from is None
+    assert payload["best_pick"]["match"] == "Real Madrid v Real Sociedad"
+
+
+def test_with_nothing_left_to_bet_on_there_is_no_best_pick(tmp_path):
+    payload, moved_from = _late_run(tmp_path, "13:00:00", tomorrow=False)
+    assert moved_from is not None
+    assert payload["best_pick"] is None
+
+
+def test_a_pick_with_no_known_kick_off_leads_until_its_day_is_over():
+    """The rule the card itself prices by: a date alone is known to the day."""
+    for day, leads in (("2026-08-26", True), ("2026-08-25", False)):
+        payload = {"slate": [_slate_pick(day=day)], "best_pick": _slate_pick(day=day)}
+        card._lead_with_upcoming(
+            payload, now=datetime.fromisoformat("2026-08-26T23:00:00+00:00"))
+        assert (payload["best_pick"] is not None) == leads
 
 
 def test_a_kickoff_goes_into_the_page_in_utc_for_the_browser_to_localise():
