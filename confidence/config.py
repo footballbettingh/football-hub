@@ -142,7 +142,7 @@ DEVIG = "power"
 MIN_CONFIDENCE = 0.75
 
 # Best pick of the day: the price range worth singling one out in. Below 1.60
-# the card is a wall of near-certainties that pay nothing. The sibling project
+# the card is a wall of near-certainties that pay nothing. An early backtest
 # measured 1.70-2.00 as the only odds band whose value-betting ROI came out
 # positive. On the 66,000 matches here it is not — -2.5% on 5,440 bets — but
 # it is still the band that loses least (1.60-2.50 -4.6%, 1.50-3.00 -5.0%,

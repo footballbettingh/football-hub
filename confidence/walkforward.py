@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .implied import devig, market_lambdas
+from .implied import market_lambdas, market_view
 from .poisson import BlendedGoalsModel, PoissonModel
 from .predict import CORNER_MAX
 
@@ -38,45 +38,6 @@ OUTPUT_COLUMNS = [
     "q_home", "q_draw", "q_away", "q_over",
     "home_odds", "draw_odds", "away_odds", "over25_odds", "under25_odds",
 ]
-
-_1X2_CONS = ("home_odds_cons", "draw_odds_cons", "away_odds_cons")
-_1X2_BEST = ("home_odds", "draw_odds", "away_odds")
-_OU_CONS = ("over25_odds_cons", "under25_odds_cons")
-_OU_BEST = ("over25_odds", "under25_odds")
-
-
-def _prices(row, columns):
-    """The prices if all of them are present and sane, else None.
-
-    A partial market cannot be de-vigged — normalising over two of three
-    outcomes produces confident nonsense rather than a missing value.
-    """
-    out = []
-    for column in columns:
-        value = getattr(row, column, None)
-        if value is None or value != value or float(value) <= 1.0:
-            return None
-        out.append(float(value))
-    return out
-
-
-def _market_view(row, method):
-    """De-vigged closing probabilities for one match.
-
-    Consensus (average) prices are what gets de-vigged; best prices are kept
-    only for the payout side of the arithmetic. The sibling project measured a
-    ~0.998 overround on best prices against ~1.065 on the average — shopping the
-    top price already strips the margin, so de-vigging one does nothing while
-    looking like it did something.
-    """
-    prices = _prices(row, _1X2_CONS) or _prices(row, _1X2_BEST)
-    if prices is None:
-        return None, None
-    q_1x2 = devig(prices, method)
-
-    totals = _prices(row, _OU_CONS) or _prices(row, _OU_BEST)
-    q_over = float(devig(totals, method)[0]) if totals else None
-    return q_1x2, q_over
 
 
 def run(history, refit_days=None, min_train=None, devig_method=None,
@@ -159,7 +120,7 @@ def _price_match(row, model, corners, devig_method, n_train):
     lam_model, mu_model = model.expected_counts(row.home, row.away)
     rho_model = model.rho
 
-    q_1x2, q_over = _market_view(row, devig_method)
+    q_1x2, q_over = market_view(row, devig_method)
     if q_1x2 is None:
         lam_market = mu_market = rho_market = resid = np.nan
         q_home = q_draw = q_away = np.nan

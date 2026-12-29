@@ -20,16 +20,11 @@ import pandas as pd
 
 from . import config, evaluate
 from .corners import CornerAnchor
-from .implied import devig, market_lambdas
+from .implied import market_lambdas, market_view
 from .teams import build_resolver
 from .markets import group_of, label
 from .poisson import BlendedGoalsModel, PoissonModel
 from .predict import CORNER_MAX, fuse, match_probabilities
-
-FIXTURE_1X2_CONS = ("home_odds_cons", "draw_odds_cons", "away_odds_cons")
-FIXTURE_1X2_BEST = ("home_odds", "draw_odds", "away_odds")
-FIXTURE_OU_CONS = ("over25_odds_cons", "under25_odds_cons")
-FIXTURE_OU_BEST = ("over25_odds", "under25_odds")
 
 # Selections whose price the fixture feed actually carries, so an edge can be
 # computed. Everything else is priced by us alone and shows fair odds only.
@@ -45,61 +40,6 @@ PRICED = {
     "ou1.5_over": "over15_odds", "ou1.5_under": "under15_odds",
     "ou3.5_over": "over35_odds", "ou3.5_under": "under35_odds",
 }
-
-
-def _fixture_prices(row, columns):
-    """The prices if all of them are present and sane, else None.
-
-    The same rule the walk-forward applies: a partial market cannot be
-    de-vigged, because normalising over two of three outcomes produces a
-    confident number rather than a missing one.
-    """
-    out = []
-    for column in columns:
-        value = getattr(row, column, None)
-        if value is None or value != value or float(value) <= 1.0:
-            return None
-        out.append(float(value))
-    return out
-
-
-def _fixture_market(row, method):
-    """De-vigged 1X2 and Over 2.5 for one upcoming fixture.
-
-    The totals price is the second half of the anchor, and the feed carries it
-    on about nine fixtures in ten — in the same call that already paid for
-    1X2, so it costs nothing extra. With 1X2 alone the implied fit has two
-    prices for two lambdas, so it is exact and rho stays at whatever the goals
-    model guessed; adding the total frees rho to absorb the low-scoring,
-    draw-heavy structure that independent Poissons get wrong. A fixture without
-    one gets a stand-in, half of it the goals model's (`market_lambdas`), as
-    every such match in the history does.
-
-    Leaving it out meant the card ran a different procedure from the
-    walk-forward that validated it. Priced both ways over 9,000 historical
-    matches that costs 0.0045 Brier on BTTS, 0.0023 on the goal totals and
-    0.0014 on team totals — and nothing measurable on 1X2, double chance,
-    handicap or draw-no-bet, which is exactly the signature of a missing rho:
-    those four are pinned by the three 1X2 prices alone. The three that suffer
-    are the ones most of the slate is picked from.
-
-    That consistency holds for the leagues the main results source covers,
-    which carry a closing totals price. The extra countries — Argentina,
-    Brazil, the MLS, Japan and the rest — have 1X2 only in their history, so
-    their walk-forward never saw a total and the card now prices them with one
-    the backtest could not. Wherever it could be tested the price made every
-    derived market better or left it alone, so this is the right direction to
-    differ in; it is still a difference, and it is written here so that nobody
-    mistakes it for none.
-    """
-    prices = (_fixture_prices(row, FIXTURE_1X2_CONS)
-              or _fixture_prices(row, FIXTURE_1X2_BEST))
-    if prices is None:
-        return None, None
-    totals = (_fixture_prices(row, FIXTURE_OU_CONS)
-              or _fixture_prices(row, FIXTURE_OU_BEST))
-    q_over = float(devig(totals, method)[0]) if totals else None
-    return devig(prices, method), q_over
 
 
 # What decides between two candidates the ranking cannot tell apart: the
@@ -199,7 +139,7 @@ def _price_one(fixture, model, corners, weight, devig_method, competition,
     home = (resolver(fixture.home) if resolver else None) or fixture.home
     away = (resolver(fixture.away) if resolver else None) or fixture.away
     lam_model, mu_model = model.expected_counts(home, away)
-    q, q_over = _fixture_market(fixture, devig_method)
+    q, q_over = market_view(fixture, devig_method)
 
     if q is None:
         lam, mu, rho = lam_model, mu_model, model.rho

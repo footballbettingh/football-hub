@@ -1,10 +1,10 @@
 """Fusing the two forecasts into one distribution, and expanding it.
 
 The walk-forward run stores *parameters* (a pair of lambdas and a rho from the
-model, another pair from the closing line) rather than the ~45 probabilities
-they generate. Two reasons: predictions.csv stays a 10MB file instead of a
+model, another pair from the closing line) rather than the 46 probabilities
+they generate. Two reasons: predictions.csv stays a 13MB file instead of a
 300MB one, and re-fusing at a different market weight becomes a second of
-arithmetic instead of an hour of refitting — which is what makes `fb.py sweep`
+arithmetic instead of minutes of refitting — which is what makes `fb.py sweep`
 cheap enough to be honest with.
 """
 
@@ -63,7 +63,7 @@ def build_arrays(predictions, weight, max_goals=12, keys=None, anchor=None):
             (corners in a division that has no corner data)
     results int8    [n_matches, n_keys], 1 won / 0 lost / -1 void or unknown
 
-    Column-major arrays rather than a long DataFrame: 64k matches x 45
+    Column-major arrays rather than a long DataFrame: 64k matches x 46
     selections is 3M rows, which pandas will happily turn into a gigabyte of
     object columns. And whole blocks of matches at a time rather than a loop
     over them: the same numbers, a match to a row, in a fraction of the time —
