@@ -8,8 +8,8 @@
 # so they and pandas moved together: on the real data the whole chain comes
 # out the same under these as under the old three, bar one backtest sum in
 # the twelfth digit.
-numpy==2.5.3
-pandas==3.0.6
+numpy==2.5.4
+pandas==3.1.0
 scipy==1.18.1
 requests==2.34.2
-python-dotenv==1.2.3
+python-dotenv==1.2.4
