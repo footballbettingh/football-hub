@@ -125,7 +125,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/favicon.ico":
             return self._send(b"", "image/x-icon")
 
-        self._send("<h1>404</h1>", status=HTTPStatus.NOT_FOUND)
+        self._send(pages.page_not_found(components.Links("server")),
+                   status=HTTPStatus.NOT_FOUND)
 
     def do_HEAD(self):
         self.do_GET()

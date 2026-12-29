@@ -60,6 +60,12 @@ def test_every_response_carries_the_security_headers(port):
         assert "frame-ancestors 'none'" in response.getheader("Content-Security-Policy")
 
 
+def test_an_address_with_nothing_at_it_says_so_and_offers_the_pages(port):
+    response, body = _get(port, "/no-such-page", f"127.0.0.1:{port}")
+    assert response.status == 404
+    assert b"There is nothing at this address" in body and b'href="/card"' in body
+
+
 def test_the_static_folder_cannot_be_walked_out_of(port):
     response, _ = _get(port, "/assets/../server.py", f"127.0.0.1:{port}")
     assert response.status == 404

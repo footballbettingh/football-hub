@@ -1068,6 +1068,57 @@ def test_export_writes_a_self_contained_site(tmp_path, monkeypatch):
         assert (out / "assets" / name).exists(), name
 
 
+@pytest.mark.parametrize("site, root", [
+    ("https://footballbettingh.github.io/football-hub", "/football-hub/"),
+    ("https://example.com", "/")])
+def test_the_404_page_links_from_the_sites_own_root(tmp_path, monkeypatch, site, root):
+    """Pages serves it for any address it has nothing at, however deep, where a
+    link relative to the reader's address leads to another 404."""
+    monkeypatch.setattr(pages, "build_context", lambda: dict(EMPTY))
+    monkeypatch.setattr(c, "SITE_URL", site)
+    out = export.export(tmp_path / "site")
+
+    html = (out / "404.html").read_text(encoding="utf-8")
+    links = re.findall(r'(?:href|src)="([^"#]+)"', html)
+    own = [link for link in links if not link.startswith(("https://", "data:"))]
+    assert own and all(link.startswith(root) for link in own)
+    for link in own:
+        assert (out / link[len(root):]).exists(), link
+    # It has no address of its own to be found under.
+    assert '<meta name="robots" content="noindex">' in html
+    assert 'rel="canonical"' not in html and 'aria-current="page"' not in html
+    assert "404" not in (out / "sitemap.xml").read_text(encoding="utf-8")
+
+
+def test_the_card_links_to_the_sections_it_has():
+    """On a phone its own table starts five screens down."""
+    selections = [{"date": "2026-09-12", "competition": "E0", "match": "a v b",
+                   "new_team": False, "key": "1x2_home", "group": "1x2",
+                   "selection": "Home win", "prob": 0.6, "fair_odds": 1.67,
+                   "validated": True}]
+    card_data = {"n_fixtures": 1, "n_selections": 1, "groups": {}, "competitions": {},
+                 "selections": selections}
+
+    def jumps(picks):
+        html = pages.render("card", c.Links("server"), dict(EMPTY, picks=picks))
+        targets = re.findall(r'<a href="#([\w-]+)">', html.split('class="jump"')[1]
+                             .split("</nav>")[0])
+        assert all(html.count(f' id="{target}"') == 1 for target in targets)
+        return targets
+
+    assert jumps(card_data) == ["best-pick", "full-card"]
+    assert jumps({**card_data, "acca_default": "4", "accumulators": {"4": _slip()}}) == [
+        "best-pick", "accumulator", "full-card"]
+
+
+def test_a_wait_for_results_names_the_league_and_not_its_code():
+    frame = _singles(1).assign(day="2026-01-05")
+    data = {"last": "2026-01-01", "last_by_competition": {"PL": "2026-01-02"}}
+    note = pages._results_behind_note(frame, data)
+    assert "1 pick is waiting on results" in note
+    assert "(Premier League to 02 Jan)" in note
+
+
 def test_the_saved_theme_is_applied_before_anything_is_drawn():
     """It was applied from the end of <body>, so a light choice on a dark
     system drew a dark page first and flashed. theme.js is the one script in

@@ -324,9 +324,9 @@
         // The col-* classes are what let a narrow window drop columns instead
         // of scrolling sideways; they must match the <th> classes in pages.py.
         return '<tr class="' + (r.validated ? '' : 'unvalidated') + '">'
-          + '<td class="pickbox"><input type="checkbox" data-key="' + esc(key) + '"'
+          + '<td class="pickbox"><label><input type="checkbox" data-key="' + esc(key) + '"'
             + ' aria-label="' + esc('Add to the slip: ' + r.match + ', ' + r.selection) + '"'
-            + (chosen[key] ? ' checked' : '') + '></td>'
+            + (chosen[key] ? ' checked' : '') + '></label></td>'
           + '<td class="nowrap' + stack('s-meta') + '>' + esc(localWhen(r.kickoff) || r.date) + '</td>'
           + '<td class="col-league' + stack('s-meta') + '>'
             + esc(r.competition_name || r.competition) + '</td>'

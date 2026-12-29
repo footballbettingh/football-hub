@@ -108,7 +108,7 @@ def _best_pick_section(picks):
     best = picks.get("best_pick")
     low, high = picks.get("best_band", [cf_config.BEST_ODDS_MIN, cf_config.BEST_ODDS_MAX])
     if not best:
-        return f"""<section class="card">
+        return f"""<section class="card" id="best-pick">
   <h2>Best pick of the day</h2>
   <div class="empty">No selection between {low:g} and {high:g} on the next
   match day.<div class="hint">Every qualifying bet was either outside the price
@@ -130,7 +130,7 @@ def _best_pick_section(picks):
     qualified = ("" if best.get("candidates") is None else
                  f', out of {best["candidates"]} that qualified')
 
-    return f"""<section class="card best">
+    return f"""<section class="card best" id="best-pick">
   <h2>Best pick of the day</h2>
   <p class="note">The most reliable selection priced between {low:g} and {high:g}
   on {day:%A %d %B}{qualified}. Ranked on the claim <em>discounted by how much
@@ -239,7 +239,7 @@ def _slate_section(picks):
                 NONE if pick.get("hit_rate") is None else _pct(pick["hit_rate"]),
             ])
 
-    return f"""<section class="card">
+    return f"""<section class="card" id="match-days">
   <h2>The next {len(days)} match days</h2>
   <p class="note">The strongest selection in each price band, for each day. All
   of them are written into the record the moment they appear here — Saturday's
@@ -284,7 +284,7 @@ def _accumulator_section(picks):
         f'<option value="{c.e(legs)}"{" selected" if legs == default else ""}>'
         f'{c.e(legs)} legs</option>' for legs in sorted(accas))
 
-    return f"""<section class="card">
+    return f"""<section class="card" id="accumulator">
   <h2>Accumulator pick</h2>
   <p class="note">Of every accumulator paying at least {target:g}, this is the one
   most likely to land. Each leg has to clear that target's n-th root on its own,
@@ -644,16 +644,24 @@ def page_card(links, ctx):
                     for code, name in sorted(payload["competitions"].items(),
                                              key=lambda kv: kv[1]))
 
+    slate, accumulator = _slate_section(picks), _accumulator_section(picks)
+    jump = c.jump_links([target for target in (
+        ("best-pick", "Best pick"),
+        ("match-days", "Next match days") if slate else None,
+        ("accumulator", "Accumulator") if accumulator else None,
+        ("full-card", "Every selection")) if target])
+
     body = f"""
+{jump}
 {kpi}
 
 {_best_pick_section(picks)}
 
-{_slate_section(picks)}
+{slate}
 
-{_accumulator_section(picks)}
+{accumulator}
 
-<section class="card">
+<section class="card" id="full-card">
   <h2>The card</h2>
   <p class="note">Ranked by calibrated probability. One selection per fixture by
   default, because Over 1.5 and Home &minus;1.5 in the same match are nearly the
@@ -1164,9 +1172,11 @@ def _results_behind_note(frame, data):
     if waiting.empty:
         return ""
 
+    names = {comp: name if isinstance(name, str) else comp
+             for comp, name in zip(waiting["competition"], waiting["competition_name"])}
     behind = ", ".join(
-        f"{comp} to {pd.Timestamp(by_comp.get(str(comp), fallback)):%d %b}"
-        for comp in sorted(set(waiting["competition"]))[:4])
+        f"{c.e(names[comp])} to {pd.Timestamp(by_comp.get(str(comp), fallback)):%d %b}"
+        for comp in sorted(names)[:4])
     return c.status_block(
         "warning",
         f"{_picks(len(waiting))} {'is' if len(waiting) == 1 else 'are'} waiting on "
@@ -1745,6 +1755,21 @@ BUILDERS = {
     "evidence": page_evidence,
     "method": page_method,
 }
+
+
+def page_not_found(links):
+    """What an address with nothing at it says. Not in `BUILDERS`: it is in no
+    menu and no sitemap, and needs no data."""
+    return c.layout(links, "Page not found", "404", f"""
+<section class="card">
+  <h2>There is nothing at this address</h2>
+  <p class="note">The link may be old or mistyped. These are the pages people
+  usually want.</p>
+  {c.next_links(links, [
+      ("card", "Today's card", "the selections most likely to land"),
+      ("fixtures", "Every fixture", "all markets, match by match"),
+      ("history", "The record", "what the daily picks have done")])}
+</section>""", listed=False)
 
 
 def render(page, links, ctx=None):
