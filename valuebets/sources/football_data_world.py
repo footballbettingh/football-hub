@@ -99,26 +99,31 @@ def fetch(codes=None, since=2021, use_cache=True, pause=0.5):
     frames = []
     for code in codes:
         cache = config.RAW_DIR / f"fdw_{code}.csv"
-        if use_cache and cache.exists():
-            text = cache.read_text(encoding="utf-8", errors="replace")
-            source = "cached"
-        else:
+        # As in `football_data_uk.fetch`: only a file that parsed is written,
+        # and the last one that did stands in for a download that fails.
+        frame, source = None, "downloaded"
+        if not (use_cache and cache.exists()):
             try:
                 resp = session.get(f"{BASE}/{code}.csv", timeout=45)
                 resp.raise_for_status()
-            except requests.RequestException as exc:
-                print(f"{code}: skipped ({exc})", file=sys.stderr)
-                continue
-            text = resp.content.decode("utf-8-sig", errors="replace")
-            files.write_text(cache, text)
-            source = "downloaded"
-            time.sleep(pause)
+                text = resp.content.decode("utf-8-sig", errors="replace")
+                frame = parse(text, code)
+            except (requests.RequestException, ValueError) as exc:
+                kept = "using the copy on disk" if cache.exists() else "skipped"
+                print(f"{code}: {kept} ({exc})", file=sys.stderr)
+            else:
+                files.write_text(cache, text)
+                time.sleep(pause)
 
-        try:
-            frame = parse(text, code)
-        except ValueError as exc:
-            print(f"  {exc}", file=sys.stderr)
-            continue
+        if frame is None:
+            if not cache.exists():
+                continue
+            source = "cached"
+            try:
+                frame = parse(cache.read_text(encoding="utf-8", errors="replace"), code)
+            except ValueError as exc:
+                print(f"  {exc}", file=sys.stderr)
+                continue
 
         # Season labels vary ("2024" vs "2024/2025"); filter on the parsed date.
         frame = frame[frame.date.dt.year >= since]
