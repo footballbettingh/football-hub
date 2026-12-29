@@ -173,6 +173,10 @@ def parse_csv(text, division, season):
 
 def fetch(divisions, seasons, use_cache=True, pause=0.5):
     """Download and normalise season CSVs. Returns one combined DataFrame."""
+    # What is on disk stands in for a download that fails. history.csv is
+    # written afresh from what this returns, so a season skipped for one refused
+    # connection took a league's every result since August out of the model, and
+    # out of the ledger's reach, until the next day's run.
     config.ensure_dirs()
     session = requests.Session()
     session.headers.update({"User-Agent": "value-bets-mvp/0.3"})
@@ -183,36 +187,39 @@ def fetch(divisions, seasons, use_cache=True, pause=0.5):
             code = season_code(year)
             cache = config.RAW_DIR / f"fduk_{div}_{code}.csv"
 
-            if use_cache and cache.exists():
-                text = cache.read_text(encoding="utf-8", errors="replace")
-                source = "cached"
-            else:
+            frame, source = None, "downloaded"
+            if not (use_cache and cache.exists()):
                 url = f"{BASE}/{code}/{div}.csv"
                 try:
                     resp = session.get(url, timeout=30)
                     resp.raise_for_status()
-                except requests.RequestException as exc:
-                    print(f"{div} {year}: skipped ({exc})", file=sys.stderr)
+                    # These files are Latin-1-ish; decode leniently rather than
+                    # crash on one stray byte in a referee name.
+                    text = resp.content.decode("utf-8-sig", errors="replace")
+                    frame = parse_csv(text, div, year)
+                except (requests.RequestException, ValueError) as exc:
+                    # A season the site has not published yet answers with an
+                    # HTML "300 Multiple Choices" page, and a 300 does not
+                    # raise. Caching that body under a .csv name poisons the
+                    # cache: every later run reads the HTML back and fails the
+                    # same way, and the real file is never picked up once it
+                    # appears. So only what parsed is ever written.
+                    kept = "using the copy on disk" if cache.exists() else "skipped"
+                    print(f"{div} {year}: {kept} ({exc})", file=sys.stderr)
+                else:
+                    files.write_text(cache, text)
+                    time.sleep(pause)  # be polite to a free static host
+
+            if frame is None:
+                if not cache.exists():
                     continue
-                # These files are Latin-1-ish; decode leniently rather than crash
-                # on one stray byte in a referee name.
-                text = resp.content.decode("utf-8-sig", errors="replace")
-                source = "downloaded"
-                time.sleep(pause)  # be polite to a free static host
-
-            try:
-                frame = parse_csv(text, div, year)
-            except ValueError as exc:
-                # A season the site has not published yet answers with an HTML
-                # "300 Multiple Choices" page, and a 300 does not raise. Caching
-                # that body under a .csv name poisons the cache: every later run
-                # reads the HTML back and fails the same way, and the real file
-                # is never picked up once it appears.
-                print(f"  {div} {year}: {exc}", file=sys.stderr)
-                continue
-
-            if source == "downloaded":
-                files.write_text(cache, text)
+                source = "cached"
+                try:
+                    frame = parse_csv(cache.read_text(encoding="utf-8", errors="replace"),
+                                      div, year)
+                except ValueError as exc:
+                    print(f"  {div} {year}: {exc}", file=sys.stderr)
+                    continue
 
             kinds.add(frame.price_kind.iloc[0] if len(frame) else "empty")
             frames.append(frame)
