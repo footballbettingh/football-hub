@@ -15,6 +15,8 @@ Two things are attached to every pick that a raw probability does not give you:
   bets, not its worst.
 """
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
@@ -241,7 +243,7 @@ def ceiling_reasons(reliability, min_n=MIN_BAND_SAMPLE, max_gap=MAX_OVERSTATEMEN
 
 def _ceiling_walks(reliability, min_n, max_gap):
     """{group: (ceiling, why it stops there)} — see `group_ceilings`."""
-    out = {}
+    out: dict[str, tuple[float, str]] = {}
     if reliability is None or reliability.empty or "scope" not in reliability:
         return out
     floor = evaluate.CEILING_FLOOR
@@ -551,14 +553,15 @@ def daily_slate(picks, days=None, bands=None, validated_only=True):
     (`config.pick_bands`): a day the ledger already holds keeps the edges it
     was written down under, so a band it left empty is filled by the same rule.
     """
-    slate = []
+    slate: list[dict[str, Any]] = []
     for day in match_days(picks, days, validated_only):
         in_force = bands or config.pick_bands(day)
         order = [b for b in config.BAND_ORDER if b in in_force] + \
                 [b for b in in_force if b not in config.BAND_ORDER]
         # sorted is stable: `main` first, the rest keep their display order.
         priority = sorted(order, key=lambda band: band != "main")
-        taken, chosen = set(), {}
+        taken: set[str] = set()
+        chosen = {}
         for band in priority:
             low, high = in_force[band]
             pool = picks[~picks["match"].isin(taken)] if taken else picks

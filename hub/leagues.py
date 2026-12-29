@@ -155,7 +155,7 @@ def labels_for(codes):
     set really contains a collision keeps the common case short.
     """
     codes = list(codes)
-    plain = {}
+    plain: dict[str, list[str]] = {}
     for code in codes:
         entry = NAMES.get(code)
         plain.setdefault(entry[0] if entry else code, []).append(code)

@@ -15,7 +15,8 @@ import mimetypes
 import threading
 import webbrowser
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
+from typing import cast
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -101,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
         # IPv4 only, like the socket: "[::1]" is not a name this server has.
         name, colon, port = (self.headers.get("Host") or "").strip().lower().partition(":")
         return name in LOCAL_NAMES and (
-            not colon or port == str(self.server.server_address[1]))
+            not colon or port == str(cast(HTTPServer, self.server).server_port))
 
     def do_GET(self):
         if not self._called_by_a_local_name():

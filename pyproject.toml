@@ -26,9 +26,8 @@ ignore = ["B905"]
 python_version = "3.14"
 files = ["hub", "confidence", "valuebets", "fb.py"]
 # numpy and pandas are typed; scipy and requests stubs are not installed. The
-# default mode: module-level code and whatever is annotated is checked, the
-# bodies of unannotated functions are not. Turning `check_untyped_defs` on
-# reported 64 more on the first run, nearly all an empty list or dict wanting
-# an annotation — worth doing a module at a time, not in one sweep.
+# bodies of unannotated functions are checked too: most functions here are
+# unannotated, so without it a call with the wrong arguments went unseen.
+check_untyped_defs = true
 ignore_missing_imports = true
 warn_unused_ignores = true

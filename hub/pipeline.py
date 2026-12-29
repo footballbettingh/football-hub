@@ -488,7 +488,7 @@ def _model_fingerprint():
 
     digest = hashlib.sha256()
     for module in (poisson, walkforward, implied, data, teams):
-        digest.update(Path(module.__file__).read_bytes())
+        digest.update(Path(str(module.__file__)).read_bytes())
     for name in _MODEL_SETTINGS:
         digest.update(f"{name}={getattr(cf_config, name)!r};".encode())
     for library in (numpy, scipy, pd):
@@ -560,12 +560,10 @@ def rebuild_model(progress=print, refit_days=None, competitions=None, full=False
              f"{history['date'].min():%Y-%m-%d} to {history['date'].max():%Y-%m-%d}")
 
     started = time.time()
-    if full or competitions or refit_days is not None:
-        since, kept, why = None, None, "asked for"
-    else:
-        since, kept, why = _incremental_plan(history)
+    asked = full or competitions or refit_days is not None
+    since, kept, why = (None, None, "asked for") if asked else _incremental_plan(history)
 
-    if since is None:
+    if since is None or kept is None:
         progress(f"Walking the whole history ({why})")
         predictions = walk_forward_run(history, refit_days=refit_days,
                                        competitions=competitions, progress=progress)

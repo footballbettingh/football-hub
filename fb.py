@@ -474,7 +474,9 @@ def cmd_run(args):
     from datetime import datetime
     from hub import card, evidence, ledger, notify as tg, pipeline
 
-    started, skipped, broken = datetime.now(), [], []
+    started = datetime.now()
+    skipped: list[str] = []
+    broken: list[str] = []
 
     def step(label, fn):
         return _step(label, fn, skipped=skipped, broken=broken)

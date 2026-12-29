@@ -110,7 +110,7 @@ def consensus_prices(event, method="best"):
     while the median is ~1.065 — the real ~6.5% margin. De-vig the consensus to
     get a fair probability; settle at the best price.
     """
-    per_outcome = {}
+    per_outcome: dict[str, list[float]] = {}
     for book in event.get("bookmakers", []):
         for market in book.get("markets", []):
             if market.get("key") != "h2h":
@@ -133,7 +133,8 @@ def totals_prices(event, line, method="best"):
     Books quote several lines; only quotes at exactly `line` are comparable, so
     the rest are ignored rather than blended. Returns (over, under) or None.
     """
-    over, under = [], []
+    over: list[float] = []
+    under: list[float] = []
     for book in event.get("bookmakers", []):
         for market in book.get("markets", []):
             if market.get("key") not in ("totals", "alternate_totals"):

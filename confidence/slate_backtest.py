@@ -70,7 +70,7 @@ def replay(predictions, weight=None, tiebreak=None, competitions=None,
         anchor = CornerAnchor.fit(predictions[earlier]) if earlier.any() else None
         keys, block, outcomes = predict.build_arrays(predictions[rows], weight,
                                                      anchor=anchor)
-        if probs is None:
+        if probs is None or results is None or calibrated is None:
             probs = np.full((len(predictions), len(keys)), np.nan, dtype=np.float32)
             results = np.full((len(predictions), len(keys)), -1, dtype=np.int8)
             calibrated = np.full(probs.shape, np.nan)

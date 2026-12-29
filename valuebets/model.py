@@ -82,6 +82,8 @@ Input: DataFrame with columns date, home_team, away_team, home_goals, away_goals
 (`date` optional — required only for time decay).
 """
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize, minimize_scalar
@@ -135,11 +137,14 @@ class PoissonModel:
         self.signal = signal
         self.signal_weight = signal_weight
         self.scale_home = self.scale_away = 1.0
-        self.attack = self.defence = None
-        self.home_adv = self.base = None
+        # Any: arrays and floats once `fit` has run, and nothing reads them before.
+        self.attack: Any = None
+        self.defence: Any = None
+        self.home_adv: Any = None
+        self.base: Any = None
         self._warm_start = None
 
-        self.teams = None
+        self.teams: Any = None
         self.home_attack, self.home_defense = {}, {}
         self.away_attack, self.away_defense = {}, {}
         self.avg_home_goals = self.avg_away_goals = None
