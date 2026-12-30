@@ -93,7 +93,7 @@ def build(progress=print, data=None):
                        validation_label=VALIDATED_LABEL, dataset=dataset, cfg=cfg)
 
     coverage = sorted(
-        ([comp, int(len(group)), f"{group.date.min():%b %Y}", f"{group.date.max():%b %Y}"]
+        ((comp, int(len(group)), f"{group.date.min():%b %Y}", f"{group.date.max():%b %Y}")
          for comp, group in dataset.groupby("competition")),
         key=lambda row: -row[1])
 

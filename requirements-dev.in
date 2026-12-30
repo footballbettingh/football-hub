@@ -2,5 +2,5 @@
 # Edit this, not requirements-dev.txt; see requirements.in.
 -r requirements.txt
 pytest==9.1.1
-ruff==0.17.2
-mypy==2.4.0
+ruff==0.17.8
+mypy==2.5.0
