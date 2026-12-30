@@ -1,6 +1,6 @@
 # Tool settings only. The project is not a package anyone installs: it runs
 # from a checkout, and requirements.txt / requirements-dev.txt pin what it
-# needs.
+# needs (worked out from the .in files beside them).
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -142,7 +142,10 @@ jobs:
 
       # Actions are pinned to commits and packages to releases: a moved tag or
       # a new major version reaches this run only through a Dependabot PR.
-      - run: pip install -r requirements-dev.txt
+      # Every package down to the last dependency is pinned to the checksum of
+      # its files, so one swapped on PyPI after the pull request that brought it
+      # in stops the run here instead of running beside the keys.
+      - run: pip install --require-hashes -r requirements-dev.txt
 
       - name: Tests
         # A broken build must not publish, and must not post a pick.
