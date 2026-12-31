@@ -365,3 +365,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2027-01-02,safe,2026-12-29T21:57:29+00:00,SD,Segunda División,girona,sabadell,Girona FC v Sabadell FC,ou3.5_under,ou,Under 3.5 goals,0.76474,1.30764,,0.77275,28612,,,,pending,,,
 2027-01-02,main,2026-12-29T21:57:29+00:00,SA,Serie A,roma,frosinone,AS Roma v Frosinone,ou4.5_under,ou,Under 4.5 goals,0.62343,1.60402,,0.65402,37340,,,,pending,,,
 2027-01-02,value,2026-12-29T21:57:29+00:00,PL,Premier League,nottingham forest,fulham,Nottingham Forest v Fulham,1x2_home,1x2,Home win,0.49639,2.01455,1.99000,0.47804,7788,,,,pending,,,
+2027-01-03,safe,2026-12-31T07:14:38+00:00,SD,Segunda División,cadiz,albacete,Cádiz CF v Albacete,corners7.5_over,corners,Over 7.5 corners,0.76886,1.30063,,0.77639,16439,,,,pending,,,
+2027-01-03,main,2026-12-31T07:14:38+00:00,PL,Premier League,chelsea,newcastle,Chelsea v Newcastle United,ou2.5_over,ou,Over 2.5 goals,0.62437,1.60161,1.57000,0.65330,40410,,,,pending,,,
+2027-01-03,value,2026-12-31T07:14:38+00:00,PD,La Liga,malaga,elche,Málaga v Elche CF,corners9.5_over,corners,Over 9.5 corners,0.49926,2.00295,,0.47261,24367,,,,pending,,,
