@@ -382,7 +382,7 @@ def coherence(keys, probs):
     for name, (left, right) in checks.items():
         lhs = sum(probs[:, index[k]] for k in left)
         rhs = sum(probs[:, index[k]] for k in right) if right else 1.0
-        gap = np.abs(lhs - rhs)
+        gap = np.abs(np.asarray(lhs - rhs))
         gap = gap[np.isfinite(gap)]
         if len(gap) == 0:
             continue

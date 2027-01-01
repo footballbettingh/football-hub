@@ -202,7 +202,8 @@ def implied_lambdas(q_home, q_draw, q_away, q_over=None, rho=0.0,
         return np.asarray(out)
 
     x0 = [np.log(init[0]), np.log(init[1])]
-    lo, hi = [np.log(0.05), np.log(0.05)], [np.log(8.0), np.log(8.0)]
+    lo: list[float] = [np.log(0.05), np.log(0.05)]
+    hi: list[float] = [np.log(8.0), np.log(8.0)]
     if fit_rho:
         x0.append(float(np.clip(rho, -0.15, 0.15)))
         lo.append(-0.2)
