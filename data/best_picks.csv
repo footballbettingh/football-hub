@@ -368,3 +368,6 @@ day,band,recorded_at,competition,competition_name,home,away,match,key,group,sele
 2027-01-03,safe,2026-12-31T07:14:38+00:00,SD,Segunda División,cadiz,albacete,Cádiz CF v Albacete,corners7.5_over,corners,Over 7.5 corners,0.76886,1.30063,,0.77639,16439,,,,pending,,,
 2027-01-03,main,2026-12-31T07:14:38+00:00,PL,Premier League,chelsea,newcastle,Chelsea v Newcastle United,ou2.5_over,ou,Over 2.5 goals,0.62437,1.60161,1.57000,0.65330,40410,,,,pending,,,
 2027-01-03,value,2026-12-31T07:14:38+00:00,PD,La Liga,malaga,elche,Málaga v Elche CF,corners9.5_over,corners,Over 9.5 corners,0.49926,2.00295,,0.47261,24367,,,,pending,,,
+2027-01-04,safe,2027-01-01T20:47:05+00:00,PPL,Primeira Liga,estoril,maritimo,Estoril v CS Maritimo,corners11.5_under,corners,Under 11.5 corners,0.76907,1.30027,,0.77608,16479,,,,pending,,,
+2027-01-04,main,2027-01-01T20:47:05+00:00,SD,Segunda División,eldense,ceuta,CD Eldense v AD Ceuta FC,tt0.5_away_over,tt,Away team over 0.5 goals,0.62106,1.61015,,0.65259,67405,,,,pending,,,
+2027-01-04,value,2027-01-01T20:47:05+00:00,FL2,Ligue 2,annecy,saint etienne,Annecy FC v Saint Etienne,corners9.5_over,corners,Over 9.5 corners,0.49069,2.03796,,0.47250,24396,,,,pending,,,
