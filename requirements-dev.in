@@ -1,6 +1,6 @@
 # What the tests and the checks need on top of what the site and the run need.
 # Edit this, not requirements-dev.txt; see requirements.in.
 -r requirements.txt
-pytest==9.1.1
+pytest==9.2.0
 ruff==0.17.8
 mypy==2.5.0
